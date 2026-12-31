@@ -144,13 +144,7 @@ fun InspectorScreen(
             TabRow(
                 selectedTabIndex = selectedTab,
                 containerColor = PhysisSurface,
-                contentColor = PhysisViolet,
-                indicator = { positions ->
-                    TabRowDefaults.SecondaryIndicator(
-                        modifier = Modifier.tabIndicatorOffset(positions[selectedTab]),
-                        color = PhysisViolet
-                    )
-                }
+                contentColor = PhysisViolet
             ) {
                 tabs.forEachIndexed { i, label ->
                     Tab(
