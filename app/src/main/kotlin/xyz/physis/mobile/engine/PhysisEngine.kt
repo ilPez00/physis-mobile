@@ -7,4 +7,10 @@ object PhysisEngine {
 
     @JvmStatic
     external fun version(): String
+
+    @JvmStatic
+    external fun observe(text: String): Long
+
+    @JvmStatic
+    external fun nodeCount(): Long
 }

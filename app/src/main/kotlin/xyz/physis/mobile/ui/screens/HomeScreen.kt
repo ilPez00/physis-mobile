@@ -87,8 +87,14 @@ fun HomeScreen(vm: MainViewModel) {
                     color = PhysisTextDim,
                     fontSize = 12.sp
                 )
+                var engineCount by remember { mutableStateOf(0L) }
+                LaunchedEffect(Unit) {
+                    vm.syncEngine()
+                    kotlinx.coroutines.delay(300)
+                    engineCount = xyz.physis.mobile.engine.PhysisEngine.nodeCount()
+                }
                 Text(
-                    text = "Engine: " + xyz.physis.mobile.engine.PhysisEngine.version(),
+                    text = "Engine: ${xyz.physis.mobile.engine.PhysisEngine.version()} · $engineCount nodes",
                     color = PhysisVioletDim,
                     fontSize = 10.sp
                 )

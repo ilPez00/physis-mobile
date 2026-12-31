@@ -30,7 +30,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -63,6 +65,16 @@ fun FieldScreen(vm: MainViewModel) {
     val remoteNodes by vm.remoteNodes.collectAsState(initial = emptyList())
     val machines by vm.machines.collectAsState(initial = emptyList())
     val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val reducedMotion = remember {
+        try {
+            android.provider.Settings.Global.getFloat(
+                context.contentResolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            ) == 0f
+        } catch (e: Exception) { false }
+    }
 
     // ── Field state ───────────────────────────────────────────────────────
     var viewState by remember { mutableStateOf(ViewState()) }
@@ -211,8 +223,12 @@ fun FieldScreen(vm: MainViewModel) {
                 AnimatedContent(
                     targetState = viewState.zoom to activeLens,
                     transitionSpec = {
-                        (fadeIn(tween(220)) + scaleIn(tween(220), initialScale = 0.96f)) togetherWith
-                        (fadeOut(tween(160)) + scaleOut(tween(160), targetScale = 1.04f))
+                        if (reducedMotion) {
+                            fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                        } else {
+                            (fadeIn(tween(220)) + scaleIn(tween(220), initialScale = 0.96f)) togetherWith
+                            (fadeOut(tween(160)) + scaleOut(tween(160), targetScale = 1.04f))
+                        }
                     },
                     label = "field_canvas"
                 ) { (zoom, lens) ->
@@ -517,12 +533,25 @@ private fun FieldNodeCard(
     onLongPress: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val reducedMotion = remember {
+        try {
+            android.provider.Settings.Global.getFloat(
+                context.contentResolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            ) == 0f
+        } catch (e: Exception) { false }
+    }
     val scale by animateFloatAsState(if (isFocused) 1.02f else 1f, label = "card_scale")
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .scale(scale)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "${node.label}, ${node.kind}, ${node.epistemic.label}"
+            }
             .combinedClickable(
                 onLongClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -605,6 +634,16 @@ private fun GraphProjection(
             items(nodes, key = { it.id }) { node ->
                 val isFocused = node.id == focused
                 val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val reducedMotion = remember {
+        try {
+            android.provider.Settings.Global.getFloat(
+                context.contentResolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            ) == 0f
+        } catch (e: Exception) { false }
+    }
                 val importance = (node.score ?: 0.5).coerceIn(0.3, 1.0).toFloat()
 
                 Card(

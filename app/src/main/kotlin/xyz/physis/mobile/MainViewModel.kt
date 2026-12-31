@@ -13,6 +13,7 @@ import xyz.physis.mobile.data.api.PhysisClient
 import xyz.physis.mobile.data.api.PhysisPreferences
 import xyz.physis.mobile.data.local.AppDatabase
 import xyz.physis.mobile.model.*
+import xyz.physis.mobile.engine.PhysisEngine
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -273,6 +274,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ── Entity operations ─────────────────────────────────────────────────
+
+    fun syncEngine() {
+        viewModelScope.launch {
+            _observations.value.forEach { PhysisEngine.observe(it.content) }
+        }
+    }
 
     fun deleteObservationById(id: String) {
         viewModelScope.launch {
