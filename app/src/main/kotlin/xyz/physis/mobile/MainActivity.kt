@@ -77,6 +77,7 @@ sealed class Screen(val route: String, val label: String, val icon: androidx.com
     object Agents   : Screen("agents",    "Agents",  Icons.Default.SmartToy)
     object Delta    : Screen("delta",     "Delta",   Icons.Default.ChangeCircle)
     object Lens     : Screen("lens",      "Lens",    Icons.Default.CameraAlt)
+    object Atlas    : Screen("atlas",     "Atlas",   Icons.Default.Public)
     object Settings : Screen("settings",  "Settings",Icons.Default.Settings)
     object Inspector: Screen("inspector/{nodeId}", "Inspector", Icons.Default.OpenInFull)
 }
@@ -107,7 +108,7 @@ fun PhysisApp(vm: MainViewModel) {
         xyz.physis.mobile.model.UiProfile.EVERYDAY ->
             listOf(Screen.Home, Screen.Memory, Screen.Agents, Screen.Settings)
         else -> // EXPERT
-            listOf(Screen.Home, Screen.Field, Screen.World, Screen.Memory, Screen.Agents, Screen.Delta, Screen.Lens, Screen.Settings)
+            listOf(Screen.Home, Screen.Field, Screen.World, Screen.Memory, Screen.Agents, Screen.Delta, Screen.Lens, Screen.Atlas, Screen.Settings)
     }
 
     Scaffold(
@@ -154,6 +155,7 @@ fun PhysisApp(vm: MainViewModel) {
             composable(Screen.Agents.route)   { AgentsScreen(vm) }
             composable(Screen.Delta.route)    { DeltaScreen(vm) }
             composable(Screen.Lens.route)     { LensScreen(vm) }
+            composable(Screen.Atlas.route)    { AtlasScreen(vm) }
             composable(Screen.Settings.route) { SettingsScreen(vm) }
             composable(
                 route = "inspector/{nodeId}",
