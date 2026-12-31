@@ -71,12 +71,12 @@ class MainActivity : ComponentActivity() {
 
 sealed class Screen(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
     object Home     : Screen("home",      "Home",    Icons.Default.Home)
-    object World    : Screen("world",     "World",   Icons.Default.Hub)
+    object Field    : Screen("field",     "Field",   Icons.Default.Hub)
+    object World    : Screen("world",     "World",   Icons.Default.AccountTree)
     object Memory   : Screen("memory",    "Memory",  Icons.Default.History)
     object Agents   : Screen("agents",    "Agents",  Icons.Default.SmartToy)
     object Delta    : Screen("delta",     "Delta",   Icons.Default.ChangeCircle)
     object Settings : Screen("settings",  "Settings",Icons.Default.Settings)
-    // Non-tab destinations
     object Inspector: Screen("inspector/{nodeId}", "Inspector", Icons.Default.OpenInFull)
 }
 
@@ -85,8 +85,23 @@ fun PhysisApp(vm: MainViewModel) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+    val uiProfile by vm.uiProfile.collectAsState()
 
-    val screens = listOf(Screen.Home, Screen.World, Screen.Memory, Screen.Agents, Screen.Delta, Screen.Settings)
+    // Simple profile gets its own full-screen experience
+    if (uiProfile == xyz.physis.mobile.model.UiProfile.SIMPLE) {
+        SimpleScreen(
+            vm = vm,
+            onSwitchProfile = { vm.setUiProfile(xyz.physis.mobile.model.UiProfile.EVERYDAY) }
+        )
+        return
+    }
+
+    val screens = when (uiProfile) {
+        xyz.physis.mobile.model.UiProfile.EVERYDAY ->
+            listOf(Screen.Home, Screen.Memory, Screen.Agents, Screen.Settings)
+        else -> // EXPERT
+            listOf(Screen.Home, Screen.Field, Screen.World, Screen.Memory, Screen.Agents, Screen.Delta, Screen.Settings)
+    }
 
     Scaffold(
         bottomBar = {
@@ -126,6 +141,7 @@ fun PhysisApp(vm: MainViewModel) {
             modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding())
         ) {
             composable(Screen.Home.route)     { HomeScreen(vm) }
+            composable(Screen.Field.route)    { FieldScreen(vm) }
             composable(Screen.World.route)    { WorldScreen(vm, navController) }
             composable(Screen.Memory.route)   { MemoryScreen(vm) }
             composable(Screen.Agents.route)   { AgentsScreen(vm) }

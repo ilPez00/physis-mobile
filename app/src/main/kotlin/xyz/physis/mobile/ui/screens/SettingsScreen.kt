@@ -50,6 +50,35 @@ fun SettingsScreen(vm: MainViewModel) {
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
         )
 
+        // ── Profile switcher ──────────────────────────────────────────────
+        SettingsSection(title = "Interface profile") {
+            val profile by vm.uiProfile.collectAsState()
+            xyz.physis.mobile.model.UiProfile.entries.forEach { p ->
+                val selected = p == profile
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { vm.setUiProfile(p) }
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    RadioButton(
+                        selected = selected,
+                        onClick = { vm.setUiProfile(p) },
+                        colors = RadioButtonDefaults.colors(selectedColor = PhysisViolet)
+                    )
+                    Column {
+                        Text(p.label, color = if (selected) PhysisText else PhysisTextDim,
+                            fontSize = 15.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+                        Text(p.description, color = PhysisOutline, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
         // ── Physis endpoint ────────────────────────────────────────────────
         SettingsSection(title = "Physis Engine") {
             SettingsField(

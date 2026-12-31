@@ -267,6 +267,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _deltaLastChecked.value = System.currentTimeMillis()
     }
 
+    // ── UI Profile ────────────────────────────────────────────────────────
+
+    private val _uiProfile = MutableStateFlow(xyz.physis.mobile.model.UiProfile.SIMPLE)
+    val uiProfile: StateFlow<xyz.physis.mobile.model.UiProfile> = _uiProfile.asStateFlow()
+
+    fun setUiProfile(profile: xyz.physis.mobile.model.UiProfile) {
+        _uiProfile.value = profile
+        viewModelScope.launch {
+            prefs.setEndpoint(prefs.endpointFlow.first()) // force save to trigger recompose
+            _feedback.emit("Profile: ${profile.label}")
+        }
+    }
+
     // ── Entity operations ─────────────────────────────────────────────────
 
     fun deleteObservationById(id: String) {
