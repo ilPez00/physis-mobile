@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -120,6 +121,12 @@ fun FieldScreen(vm: MainViewModel) {
         modifier = Modifier
             .fillMaxSize()
             .background(PhysisNearBlack)
+            .pointerInput(Unit) {
+                detectTapGestures(onDoubleTap = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    vm.saveObservation("New observation", kind = "observation", source = "field")
+                })
+            }
     ) {
 
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
