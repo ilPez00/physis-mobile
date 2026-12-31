@@ -478,6 +478,26 @@ fun EverydayHome(vm: MainViewModel) {
         )
         Spacer(Modifier.height(12.dp))
 
+        // Intention stack card
+        val intentions by vm.intentions.collectAsState()
+        if (intentions.isNotEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = PhysisSurface2),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Column(Modifier.padding(12.dp)) {
+                    Text("Continue where you were", color = PhysisGold, fontSize = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    intentions.take(3).forEach { i ->
+                        TextButton(onClick = { vm.resumeIntention(i.id) }) {
+                            Text(i.title, color = PhysisText, fontSize = 13.sp)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+
         // Context card
         val obs by vm.observations.collectAsState(initial = emptyList())
         if (obs.isNotEmpty()) {

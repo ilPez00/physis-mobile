@@ -23,3 +23,10 @@ data class Alias(
     val objectType: String,
     val createdAt: Long = System.currentTimeMillis()
 )
+
+data class Intention(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    val title: String,
+    val collectedIds: List<String> = emptyList(),
+    val pausedAt: Long = System.currentTimeMillis()
+)

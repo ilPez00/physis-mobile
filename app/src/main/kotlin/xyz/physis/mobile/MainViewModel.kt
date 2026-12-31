@@ -16,6 +16,7 @@ import xyz.physis.mobile.model.*
 import xyz.physis.mobile.model.CarriedObject
 import xyz.physis.mobile.model.CarryKind
 import xyz.physis.mobile.model.Alias
+import xyz.physis.mobile.model.Intention
 import xyz.physis.mobile.engine.PhysisEngine
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -57,6 +58,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _aliases = MutableStateFlow<List<Alias>>(emptyList())
     val aliases: StateFlow<List<Alias>> = _aliases.asStateFlow()
+
+    private val _intentions = MutableStateFlow<List<Intention>>(emptyList())
+    val intentions: StateFlow<List<Intention>> = _intentions.asStateFlow()
 
     // ── Agents ────────────────────────────────────────────────────────────
     private val _conversations = MutableStateFlow<List<Conversation>>(emptyList())
@@ -321,6 +325,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun clearCarry() {
         viewModelScope.launch { carryDao.clear(); loadCarry(); _feedback.emit("Carry cleared") }
+    }
+
+    fun pauseIntention(title: String) {
+        val ids = _carried.value.map { it.id }
+        _intentions.value = _intentions.value + Intention(title = title, collectedIds = ids)
+        viewModelScope.launch { _feedback.emit("Paused: $title") }
+    }
+    fun resumeIntention(id: String) {
+        val intent = _intentions.value.find { it.id == id } ?: return
+        viewModelScope.launch { _feedback.emit("Resumed: ${intent.title}") }
     }
     fun addAlias(alias: String, objectId: String, objectType: String) {
         viewModelScope.launch {
