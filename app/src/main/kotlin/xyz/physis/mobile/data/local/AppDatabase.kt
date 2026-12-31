@@ -8,6 +8,8 @@ import androidx.room.*
 import xyz.physis.mobile.model.Conversation
 import xyz.physis.mobile.model.Message
 import xyz.physis.mobile.model.Observation
+import xyz.physis.mobile.model.CarriedObject
+import xyz.physis.mobile.model.Alias
 
 @Dao
 interface ObservationDao {
@@ -39,6 +41,38 @@ interface ObservationDao {
     suspend fun countDemo(): Int
 }
 
+
+
+@Dao
+interface CarryDao {
+    @Query("SELECT * FROM carry ORDER BY addedAt DESC")
+    suspend fun getAll(): List<CarriedObject>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(item: CarriedObject)
+
+    @Delete
+    suspend fun delete(item: CarriedObject)
+
+    @Query("DELETE FROM carry")
+    suspend fun clear()
+}
+
+@Dao
+interface AliasDao {
+    @Query("SELECT * FROM aliases ORDER BY createdAt DESC")
+    suspend fun getAll(): List<Alias>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(alias: Alias)
+
+    @Query("DELETE FROM aliases WHERE alias = :alias")
+    suspend fun delete(alias: String)
+
+    @Query("SELECT * FROM aliases WHERE alias = :alias COLLATE NOCASE LIMIT 1")
+    suspend fun find(alias: String): Alias?
+}
+
 @Dao
 interface ConversationDao {
     @Query("SELECT * FROM conversations ORDER BY updatedAt DESC")
@@ -67,12 +101,14 @@ interface MessageDao {
 }
 
 @Database(
-    entities = [Observation::class, Conversation::class, Message::class],
-    version = 2,
+    entities = [Observation::class, Conversation::class, Message::class, CarriedObject::class, Alias::class],
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun observationDao(): ObservationDao
+    abstract fun carryDao(): CarryDao
+    abstract fun aliasDao(): AliasDao
     abstract fun conversationDao(): ConversationDao
     abstract fun messageDao(): MessageDao
 
@@ -85,7 +121,7 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "physis-mobile.db"
-                ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
             }
     }
 }
@@ -93,5 +129,12 @@ abstract class AppDatabase : RoomDatabase() {
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE observations ADD COLUMN workspace TEXT NOT NULL DEFAULT 'user'")
+    }
+}
+
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS carry (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL, label TEXT NOT NULL, payload TEXT NOT NULL, provenance TEXT NOT NULL, addedAt INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS aliases (alias TEXT NOT NULL PRIMARY KEY, objectId TEXT NOT NULL, objectType TEXT NOT NULL, createdAt INTEGER NOT NULL)")
     }
 }

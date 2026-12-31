@@ -13,12 +13,17 @@ import xyz.physis.mobile.data.api.PhysisClient
 import xyz.physis.mobile.data.api.PhysisPreferences
 import xyz.physis.mobile.data.local.AppDatabase
 import xyz.physis.mobile.model.*
+import xyz.physis.mobile.model.CarriedObject
+import xyz.physis.mobile.model.CarryKind
+import xyz.physis.mobile.model.Alias
 import xyz.physis.mobile.engine.PhysisEngine
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val db      = AppDatabase.getInstance(app)
     private val obsDao  = db.observationDao()
+    private val carryDao = db.carryDao()
+    private val aliasDao = db.aliasDao()
     private val convDao = db.conversationDao()
     private val msgDao  = db.messageDao()
     private val client  = PhysisClient(app)
@@ -46,6 +51,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _remoteNodes = MutableStateFlow<List<CoherenceNode>>(emptyList())
     val remoteNodes: StateFlow<List<CoherenceNode>> = _remoteNodes.asStateFlow()
 
+    // ── Carry ─────────────────────────────────────────────────────────────
+    private val _carried = MutableStateFlow<List<CarriedObject>>(emptyList())
+    val carried: StateFlow<List<CarriedObject>> = _carried.asStateFlow()
+
+    private val _aliases = MutableStateFlow<List<Alias>>(emptyList())
+    val aliases: StateFlow<List<Alias>> = _aliases.asStateFlow()
+
     // ── Agents ────────────────────────────────────────────────────────────
     private val _conversations = MutableStateFlow<List<Conversation>>(emptyList())
     val conversations: StateFlow<List<Conversation>> = _conversations.asStateFlow()
@@ -71,6 +83,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val feedback: SharedFlow<String> = _feedback.asSharedFlow()
 
     init {
+        loadCarry()
+        loadAliases()
         viewModelScope.launch { prefs.profileFlow.collect { p -> _uiProfile.value = xyz.physis.mobile.model.UiProfile.valueOf(p) } }
         loadObservations()
         loadConversations()
@@ -120,6 +134,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _pendingShareText.value = text
         viewModelScope.launch {
             saveObservation(text, source = "share")
+            carryText(text, provenance = "share")
             _feedback.emit("Captured: ${text.take(60)}")
             _pendingShareText.value = ""
         }
@@ -279,6 +294,41 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         setUiProfile(profile)
         viewModelScope.launch { prefs.setOnboarded(true) }
     }
+
+    private fun loadCarry() {
+        viewModelScope.launch { _carried.value = carryDao.getAll() }
+    }
+    private fun loadAliases() {
+        viewModelScope.launch { _aliases.value = aliasDao.getAll() }
+    }
+
+    fun carry(item: CarriedObject) {
+        viewModelScope.launch {
+            carryDao.insert(item)
+            loadCarry()
+            _feedback.emit("Carried: ${item.label}")
+        }
+    }
+    fun carryText(text: String, provenance: String = "manual") {
+        carry(CarriedObject(kind = CarryKind.TEXT, label = text.take(40), payload = text, provenance = provenance))
+    }
+    fun uncarry(item: CarriedObject) {
+        viewModelScope.launch { carryDao.delete(item); loadCarry() }
+    }
+    fun clearCarry() {
+        viewModelScope.launch { carryDao.clear(); loadCarry(); _feedback.emit("Carry cleared") }
+    }
+    fun addAlias(alias: String, objectId: String, objectType: String) {
+        viewModelScope.launch {
+            aliasDao.insert(Alias(alias = alias, objectId = objectId, objectType = objectType))
+            loadAliases()
+            _feedback.emit("Saved alias: $alias")
+        }
+    }
+    fun removeAlias(alias: String) {
+        viewModelScope.launch { aliasDao.delete(alias); loadAliases() }
+    }
+    fun resolveAlias(name: String): Alias? = _aliases.value.firstOrNull { it.alias.equals(name, ignoreCase = true) }
 
     // ── Entity operations ─────────────────────────────────────────────────
 
