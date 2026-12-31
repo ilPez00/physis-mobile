@@ -41,7 +41,7 @@ class PhysisPreferences(private val context: Context) {
     val llmEndpointFlow: Flow<String> = context.dataStore.data
         .map { it[PrefKeys.LLM_ENDPOINT] ?: "" }
     val llmKeyFlow: Flow<String> = context.dataStore.data
-        .map { it[PrefKeys.LLM_KEY] ?: "" }
+        .map { KeystoreHelper.decrypt(it[PrefKeys.LLM_KEY] ?: "") }
     val llmModelFlow: Flow<String> = context.dataStore.data
         .map { it[PrefKeys.LLM_MODEL] ?: "gpt-4o-mini" }
     val profileFlow: Flow<String> = context.dataStore.data.map { it[PrefKeys.PROFILE] ?: "SIMPLE" }
@@ -50,7 +50,7 @@ class PhysisPreferences(private val context: Context) {
     suspend fun setEndpoint(v: String) = context.dataStore.edit { it[PrefKeys.ENDPOINT] = v }
     suspend fun setToken(v: String)    = context.dataStore.edit { it[PrefKeys.TOKEN] = KeystoreHelper.encrypt(v) }
     suspend fun setLlmEndpoint(v: String) = context.dataStore.edit { it[PrefKeys.LLM_ENDPOINT] = v }
-    suspend fun setLlmKey(v: String)   = context.dataStore.edit { it[PrefKeys.LLM_KEY] = v }
+    suspend fun setLlmKey(v: String)   = context.dataStore.edit { it[PrefKeys.LLM_KEY] = KeystoreHelper.encrypt(v) }
     suspend fun setLlmModel(v: String) = context.dataStore.edit { it[PrefKeys.LLM_MODEL] = v }
     suspend fun setProfile(v: String) = context.dataStore.edit { it[PrefKeys.PROFILE] = v }
     suspend fun setOnboarded(v: Boolean) = context.dataStore.edit { it[PrefKeys.ONBOARDED] = v }
