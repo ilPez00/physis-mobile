@@ -196,33 +196,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // ── Magic textbox intent routing ──────────────────────────────────────
 
     fun dispatchIntent(query: String) {
-        val lower = query.trim().lowercase()
-        when {
-            lower.startsWith("observe ") || lower.startsWith("remember ") -> {
+        when (xyz.physis.mobile.model.IntentClassifier.classify(query)) {
+            xyz.physis.mobile.model.IntentKind.OBSERVE -> {
                 val content = query.substringAfter(" ", query)
                 saveObservation(content)
             }
-            lower.startsWith("query ") || lower.startsWith("what") || lower.startsWith("?") -> {
-                val agent = BUILT_IN_AGENTS.first()
-                viewModelScope.launch {
-                    if (currentConversationId == null) newConversation(agent)
-                    sendMessage(query, agent)
-                }
-            }
-            lower.startsWith("launch ") || lower.startsWith("open ") -> {
+            xyz.physis.mobile.model.IntentKind.LAUNCH -> {
                 viewModelScope.launch {
                     _feedback.emit("Launch intent: ${query.substringAfter(" ")}")
                 }
             }
-            lower.startsWith("delegate ") -> {
-                val agent = BUILT_IN_AGENTS.first()
-                viewModelScope.launch {
-                    if (currentConversationId == null) newConversation(agent)
-                    sendMessage(query, agent)
-                }
-            }
             else -> {
-                // Default: treat as a query/chat
                 val agent = BUILT_IN_AGENTS.first()
                 viewModelScope.launch {
                     if (currentConversationId == null) newConversation(agent)
