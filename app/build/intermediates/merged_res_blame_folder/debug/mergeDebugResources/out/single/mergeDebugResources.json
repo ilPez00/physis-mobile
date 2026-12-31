@@ -1,0 +1,50 @@
+[
+    {
+        "merged": "xyz.physis.mobile.app-debug-67:/xml_file_paths.xml.flat",
+        "source": "xyz.physis.mobile.app-main-69:/xml/file_paths.xml"
+    },
+    {
+        "merged": "xyz.physis.mobile.app-debug-67:/xml_physis_widget_info.xml.flat",
+        "source": "xyz.physis.mobile.app-main-69:/xml/physis_widget_info.xml"
+    },
+    {
+        "merged": "xyz.physis.mobile.app-debug-67:/mipmap-xhdpi_ic_launcher_round.png.flat",
+        "source": "xyz.physis.mobile.app-main-69:/mipmap-xhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "xyz.physis.mobile.app-debug-67:/xml_network_security_config.xml.flat",
+        "source": "xyz.physis.mobile.app-main-69:/xml/network_security_config.xml"
+    },
+    {
+        "merged": "xyz.physis.mobile.app-debug-67:/layout_widget_physis.xml.flat",
+        "source": "xyz.physis.mobile.app-main-69:/layout/widget_physis.xml"
+    },
+    {
+        "merged": "xyz.physis.mobile.app-debug-67:/mipmap-xxhdpi_ic_launcher.png.flat",
+        "source": "xyz.physis.mobile.app-main-69:/mipmap-xxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "xyz.physis.mobile.app-debug-67:/mipmap-xhdpi_ic_launcher.png.flat",
+        "source": "xyz.physis.mobile.app-main-69:/mipmap-xhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "xyz.physis.mobile.app-debug-67:/mipmap-xxxhdpi_ic_launcher_round.png.flat",
+        "source": "xyz.physis.mobile.app-main-69:/mipmap-xxxhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "xyz.physis.mobile.app-debug-67:/mipmap-xxhdpi_ic_launcher_round.png.flat",
+        "source": "xyz.physis.mobile.app-main-69:/mipmap-xxhdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "xyz.physis.mobile.app-debug-67:/mipmap-xxxhdpi_ic_launcher.png.flat",
+        "source": "xyz.physis.mobile.app-main-69:/mipmap-xxxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "xyz.physis.mobile.app-debug-67:/mipmap-hdpi_ic_launcher_round.png.flat",
+        "source": "xyz.physis.mobile.app-main-69:/mipmap-hdpi/ic_launcher_round.png"
+    },
+    {
+        "merged": "xyz.physis.mobile.app-debug-67:/mipmap-hdpi_ic_launcher.png.flat",
+        "source": "xyz.physis.mobile.app-main-69:/mipmap-hdpi/ic_launcher.png"
+    }
+]

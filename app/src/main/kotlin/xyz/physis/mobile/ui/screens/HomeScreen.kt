@@ -1,0 +1,280 @@
+package xyz.physis.mobile.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.animation.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import xyz.physis.mobile.MainViewModel
+import xyz.physis.mobile.model.ConnectionStatus
+import xyz.physis.mobile.ui.theme.*
+
+@Composable
+fun HomeScreen(vm: MainViewModel) {
+    val context = LocalContext.current
+    var query by remember { mutableStateOf("") }
+    val observations by vm.observations.collectAsState(initial = emptyList())
+    val connectionStatus by vm.connectionStatus.collectAsState()
+    val pendingShare by vm.pendingShareText.collectAsState()
+
+    LaunchedEffect(pendingShare) {
+        if (pendingShare.isNotBlank()) {
+            query = pendingShare
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(PhysisNearBlack)
+            .statusBarsPadding()
+    ) {
+        // ── Header ─────────────────────────────────────────────────────────
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(
+                    text = "PHYSIS",
+                    color = PhysisGold,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 4.sp
+                )
+                Text(
+                    text = currentTimeLabel(),
+                    color = PhysisTextDim,
+                    fontSize = 12.sp
+                )
+            }
+            ConnectionIndicator(connectionStatus)
+        }
+
+        // ── Magic textbox ──────────────────────────────────────────────────
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            placeholder = {
+                Text("Ask anything…", color = PhysisTextDim)
+            },
+            leadingIcon = {
+                Icon(Icons.Default.Search, contentDescription = null, tint = PhysisViolet)
+            },
+            trailingIcon = {
+                if (query.isNotBlank()) {
+                    IconButton(onClick = {
+                        vm.dispatchIntent(query)
+                        query = ""
+                    }) {
+                        Icon(Icons.Default.Send, contentDescription = "Send", tint = PhysisGold)
+                    }
+                }
+            },
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = PhysisText,
+                unfocusedTextColor = PhysisText,
+                cursorColor = PhysisViolet,
+                focusedBorderColor = PhysisViolet,
+                unfocusedBorderColor = PhysisOutline,
+                focusedContainerColor = PhysisSurface,
+                unfocusedContainerColor = PhysisSurface,
+            ),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+            keyboardActions = KeyboardActions(onSend = {
+                if (query.isNotBlank()) { vm.dispatchIntent(query); query = "" }
+            }),
+            singleLine = true
+        )
+
+        // ── Intent chips ───────────────────────────────────────────────────
+        LazyRow(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val intents = listOf("Launch", "Observe", "Query", "Relate", "Delegate", "Automate")
+            items(intents) { label ->
+                FilterChip(
+                    selected = false,
+                    onClick = { query = "$label " },
+                    label = { Text(label, fontSize = 12.sp) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = PhysisSurface2,
+                        labelColor = PhysisTextDim,
+                        selectedContainerColor = PhysisVioletDim,
+                        selectedLabelColor = PhysisText
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = false,
+                        borderColor = PhysisOutline,
+                        selectedBorderColor = PhysisViolet
+                    )
+                )
+            }
+        }
+
+        HorizontalDivider(color = PhysisOutline, modifier = Modifier.padding(horizontal = 16.dp))
+
+        // ── Recent observations ────────────────────────────────────────────
+        Text(
+            text = "Today",
+            color = PhysisTextDim,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 2.sp,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
+        )
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (observations.isEmpty()) {
+                item {
+                    EmptyState(
+                        icon = Icons.Default.Add,
+                        title = "No observations yet",
+                        subtitle = "Type anything above to capture your first thought"
+                    )
+                }
+            } else {
+                items(observations.take(20)) { obs ->
+                    ObservationCard(
+                        content = obs.content,
+                        source = obs.source,
+                        timestamp = obs.timestamp,
+                        synced = obs.synced
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConnectionIndicator(status: ConnectionStatus) {
+    val (color, label) = when (status) {
+        is ConnectionStatus.Connected -> PhysisSuccess to "●"
+        is ConnectionStatus.Connecting -> PhysisGold to "◌"
+        is ConnectionStatus.Error -> PhysisError to "●"
+        else -> PhysisTextDim to "○"
+    }
+    Text(text = label, color = color, fontSize = 16.sp)
+}
+
+@Composable
+private fun ObservationCard(
+    content: String,
+    source: String,
+    timestamp: Long,
+    synced: Boolean
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(10.dp),
+        colors = CardDefaults.cardColors(containerColor = PhysisSurface)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text(
+                text = content,
+                color = PhysisText,
+                fontSize = 14.sp,
+                lineHeight = 20.sp
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = formatTimestamp(timestamp),
+                    color = PhysisTextDim,
+                    fontSize = 11.sp
+                )
+                Text(text = "·", color = PhysisOutline, fontSize = 11.sp)
+                Text(
+                    text = source,
+                    color = PhysisTextDim,
+                    fontSize = 11.sp
+                )
+                if (synced) {
+                    Text(text = "·", color = PhysisOutline, fontSize = 11.sp)
+                    Icon(
+                        Icons.Default.Cloud,
+                        contentDescription = "Synced",
+                        tint = PhysisVioletDim,
+                        modifier = Modifier.size(12.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun EmptyState(icon: ImageVector, title: String, subtitle: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = PhysisOutline,
+            modifier = Modifier.size(48.dp)
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(text = title, color = PhysisTextDim, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(text = subtitle, color = PhysisOutline, fontSize = 13.sp)
+    }
+}
+
+private fun currentTimeLabel(): String {
+    val c = java.util.Calendar.getInstance()
+    return "%02d:%02d · Verona".format(c.get(java.util.Calendar.HOUR_OF_DAY), c.get(java.util.Calendar.MINUTE))
+}
+
+fun formatTimestamp(ts: Long): String {
+    val diff = System.currentTimeMillis() - ts
+    return when {
+        diff < 60_000      -> "just now"
+        diff < 3_600_000   -> "${diff / 60_000}m ago"
+        diff < 86_400_000  -> "%02d:%02d".format(
+            java.util.Calendar.getInstance().also { it.timeInMillis = ts }.get(java.util.Calendar.HOUR_OF_DAY),
+            java.util.Calendar.getInstance().also { it.timeInMillis = ts }.get(java.util.Calendar.MINUTE)
+        )
+        else               -> java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date(ts))
+    }
+}

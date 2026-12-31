@@ -1,0 +1,131 @@
+package xyz.physis.mobile
+
+import android.content.Intent
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.*
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import xyz.physis.mobile.ui.screens.*
+import xyz.physis.mobile.ui.theme.PhysisMobileTheme
+
+class MainActivity : ComponentActivity() {
+
+    private val vm: MainViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        handleIncomingIntent(intent)
+
+        // Collect feedback toasts
+        lifecycleScope.launch {
+            vm.feedback.collectLatest { msg ->
+                Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        setContent {
+            PhysisMobileTheme {
+                PhysisApp(vm = vm)
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_SEND) {
+            when {
+                intent.type == "text/plain" -> {
+                    val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
+                    vm.handleSharedText(text)
+                }
+                intent.type?.startsWith("image/") == true -> {
+                    // For now, capture the URI as a text observation
+                    val uri = intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
+                    uri?.let { vm.handleSharedText("Image shared: $it") }
+                }
+            }
+        }
+    }
+}
+
+sealed class Screen(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    object Home    : Screen("home",    "Home",    Icons.Default.Home)
+    object World   : Screen("world",   "World",   Icons.Default.Hub)
+    object Memory  : Screen("memory",  "Memory",  Icons.Default.History)
+    object Agents  : Screen("agents",  "Agents",  Icons.Default.SmartToy)
+    object Settings: Screen("settings","Settings",Icons.Default.Settings)
+}
+
+@Composable
+fun PhysisApp(vm: MainViewModel) {
+    val navController = rememberNavController()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
+
+    val screens = listOf(Screen.Home, Screen.World, Screen.Memory, Screen.Agents, Screen.Settings)
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar(
+                containerColor = androidx.compose.ui.graphics.Color(0xFF14141E),
+                tonalElevation = 0.dp
+            ) {
+                screens.forEach { screen ->
+                    NavigationBarItem(
+                        icon = { Icon(screen.icon, contentDescription = screen.label) },
+                        label = { Text(screen.label) },
+                        selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
+                        onClick = {
+                            navController.navigate(screen.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = xyz.physis.mobile.ui.theme.PhysisViolet,
+                            selectedTextColor = xyz.physis.mobile.ui.theme.PhysisViolet,
+                            unselectedIconColor = xyz.physis.mobile.ui.theme.PhysisTextDim,
+                            unselectedTextColor = xyz.physis.mobile.ui.theme.PhysisTextDim,
+                            indicatorColor = xyz.physis.mobile.ui.theme.PhysisSurface2
+                        )
+                    )
+                }
+            }
+        }
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = Screen.Home.route,
+            modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding())
+        ) {
+            composable(Screen.Home.route)     { HomeScreen(vm) }
+            composable(Screen.World.route)    { WorldScreen(vm) }
+            composable(Screen.Memory.route)   { MemoryScreen(vm) }
+            composable(Screen.Agents.route)   { AgentsScreen(vm) }
+            composable(Screen.Settings.route) { SettingsScreen(vm) }
+        }
+    }
+}

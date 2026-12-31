@@ -1,0 +1,275 @@
+package xyz.physis.mobile
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import xyz.physis.mobile.data.api.PhysisClient
+import xyz.physis.mobile.data.api.PhysisPreferences
+import xyz.physis.mobile.data.local.AppDatabase
+import xyz.physis.mobile.model.*
+
+class MainViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val db      = AppDatabase.getInstance(app)
+    private val obsDao  = db.observationDao()
+    private val convDao = db.conversationDao()
+    private val msgDao  = db.messageDao()
+    private val client  = PhysisClient(app)
+    private val prefs   = PhysisPreferences(app)
+
+    // ── Prefs flows (exposed for SettingsScreen) ─────────────────────────
+    val endpointFlow    = prefs.endpointFlow
+    val tokenFlow       = prefs.tokenFlow
+    val llmEndpointFlow = prefs.llmEndpointFlow
+    val llmKeyFlow      = prefs.llmKeyFlow
+    val llmModelFlow    = prefs.llmModelFlow
+
+    // ── Memory ────────────────────────────────────────────────────────────
+    private val _observations = MutableStateFlow<List<Observation>>(emptyList())
+    val observations: StateFlow<List<Observation>> = _observations.asStateFlow()
+
+    private val _isSaving = MutableStateFlow(false)
+    val isSaving: StateFlow<Boolean> = _isSaving.asStateFlow()
+
+    // ── World ─────────────────────────────────────────────────────────────
+    private val _machines = MutableStateFlow<List<MachineEntry>>(emptyList())
+    val machines: StateFlow<List<MachineEntry>> = _machines.asStateFlow()
+
+    private val _remoteNodes = MutableStateFlow<List<CoherenceNode>>(emptyList())
+    val remoteNodes: StateFlow<List<CoherenceNode>> = _remoteNodes.asStateFlow()
+
+    // ── Agents ────────────────────────────────────────────────────────────
+    private val _conversations = MutableStateFlow<List<Conversation>>(emptyList())
+    val conversations: StateFlow<List<Conversation>> = _conversations.asStateFlow()
+
+    private val _currentMessages = MutableStateFlow<List<Message>>(emptyList())
+    val currentMessages: StateFlow<List<Message>> = _currentMessages.asStateFlow()
+
+    private val _isThinking = MutableStateFlow(false)
+    val isThinking: StateFlow<Boolean> = _isThinking.asStateFlow()
+
+    private var currentConversationId: String? = null
+
+    // ── Connection ────────────────────────────────────────────────────────
+    private val _connectionStatus = MutableStateFlow<ConnectionStatus>(ConnectionStatus.Unknown)
+    val connectionStatus: StateFlow<ConnectionStatus> = _connectionStatus.asStateFlow()
+
+    // ── Share target ──────────────────────────────────────────────────────
+    private val _pendingShareText = MutableStateFlow("")
+    val pendingShareText: StateFlow<String> = _pendingShareText.asStateFlow()
+
+    // ── Toasts / feedback ─────────────────────────────────────────────────
+    private val _feedback = MutableSharedFlow<String>()
+    val feedback: SharedFlow<String> = _feedback.asSharedFlow()
+
+    init {
+        loadObservations()
+        loadConversations()
+        testConnection()
+        seedDemoIfEmpty()
+    }
+
+    // ── Observations ─────────────────────────────────────────────────────
+
+    private fun loadObservations() {
+        viewModelScope.launch {
+            _observations.value = obsDao.getRecent(100)
+        }
+    }
+
+    fun saveObservation(content: String, kind: String = "fact", source: String = "manual") {
+        viewModelScope.launch {
+            _isSaving.value = true
+            val obs = Observation(content = content, kind = kind, source = source)
+            obsDao.insert(obs)
+            loadObservations()
+            // Try to sync to remote
+            client.observeRemote(content, kind).onSuccess { resp ->
+                resp.id?.let { obsDao.markSynced(obs.id, it) }
+                loadObservations()
+            }
+            _isSaving.value = false
+        }
+    }
+
+    fun deleteObservation(obs: Observation) {
+        viewModelScope.launch {
+            obsDao.delete(obs)
+            loadObservations()
+        }
+    }
+
+    fun handleSharedText(text: String) {
+        _pendingShareText.value = text
+        viewModelScope.launch {
+            saveObservation(text, source = "share")
+            _feedback.emit("Captured: ${text.take(60)}")
+            _pendingShareText.value = ""
+        }
+    }
+
+    // ── World model ───────────────────────────────────────────────────────
+
+    fun loadMachines() {
+        viewModelScope.launch {
+            client.machines().onSuccess { _machines.value = it }
+        }
+    }
+
+    fun loadRemoteNodes() {
+        viewModelScope.launch {
+            client.coherenceNodesAll().onSuccess { _remoteNodes.value = it }
+        }
+    }
+
+    // ── Agents ────────────────────────────────────────────────────────────
+
+    private fun loadConversations() {
+        viewModelScope.launch {
+            _conversations.value = convDao.getAll()
+        }
+    }
+
+    fun newConversation(agent: AgentDef) {
+        viewModelScope.launch {
+            val conv = Conversation(
+                agentId = agent.id,
+                agentName = agent.name,
+                title = "${agent.name} session"
+            )
+            convDao.insert(conv)
+            currentConversationId = conv.id
+            _currentMessages.value = emptyList()
+            loadConversations()
+        }
+    }
+
+    fun sendMessage(text: String, agent: AgentDef) {
+        val convId = currentConversationId ?: run {
+            viewModelScope.launch { newConversation(agent) }
+            return
+        }
+        viewModelScope.launch {
+            val userMsg = Message(conversationId = convId, role = "user", content = text)
+            msgDao.insert(userMsg)
+            _currentMessages.value = msgDao.getForConversation(convId)
+            _isThinking.value = true
+
+            val history = _currentMessages.value.map { ChatMessage(it.role, it.content) }
+            client.chat(history).onSuccess { reply ->
+                val assistantMsg = Message(
+                    conversationId = convId,
+                    role = "assistant",
+                    content = reply
+                )
+                msgDao.insert(assistantMsg)
+                convDao.touch(convId)
+                loadConversations()
+            }.onFailure { e ->
+                val errMsg = Message(
+                    conversationId = convId,
+                    role = "assistant",
+                    content = "⚠️ ${e.message ?: "Request failed"}"
+                )
+                msgDao.insert(errMsg)
+            }
+            _currentMessages.value = msgDao.getForConversation(convId)
+            _isThinking.value = false
+        }
+    }
+
+    // ── Magic textbox intent routing ──────────────────────────────────────
+
+    fun dispatchIntent(query: String) {
+        val lower = query.trim().lowercase()
+        when {
+            lower.startsWith("observe ") || lower.startsWith("remember ") -> {
+                val content = query.substringAfter(" ", query)
+                saveObservation(content)
+            }
+            lower.startsWith("query ") || lower.startsWith("what") || lower.startsWith("?") -> {
+                val agent = BUILT_IN_AGENTS.first()
+                viewModelScope.launch {
+                    if (currentConversationId == null) newConversation(agent)
+                    sendMessage(query, agent)
+                }
+            }
+            lower.startsWith("launch ") || lower.startsWith("open ") -> {
+                viewModelScope.launch {
+                    _feedback.emit("Launch intent: ${query.substringAfter(" ")}")
+                }
+            }
+            lower.startsWith("delegate ") -> {
+                val agent = BUILT_IN_AGENTS.first()
+                viewModelScope.launch {
+                    if (currentConversationId == null) newConversation(agent)
+                    sendMessage(query, agent)
+                }
+            }
+            else -> {
+                // Default: treat as a query/chat
+                val agent = BUILT_IN_AGENTS.first()
+                viewModelScope.launch {
+                    if (currentConversationId == null) newConversation(agent)
+                    sendMessage(query, agent)
+                }
+            }
+        }
+    }
+
+    // ── Connection ────────────────────────────────────────────────────────
+
+    fun testConnection() {
+        viewModelScope.launch {
+            _connectionStatus.value = ConnectionStatus.Connecting
+            client.health().onSuccess { health ->
+                _connectionStatus.value = ConnectionStatus.Connected(health.version)
+                loadMachines()
+                loadRemoteNodes()
+            }.onFailure { e ->
+                _connectionStatus.value = ConnectionStatus.Error(e.message ?: "unreachable")
+            }
+        }
+    }
+
+    // ── Settings ──────────────────────────────────────────────────────────
+
+    fun saveSettings(
+        endpoint: String,
+        token: String,
+        llmEndpoint: String,
+        llmKey: String,
+        llmModel: String
+    ) {
+        viewModelScope.launch {
+            prefs.setEndpoint(endpoint)
+            prefs.setToken(token)
+            prefs.setLlmEndpoint(llmEndpoint)
+            prefs.setLlmKey(llmKey)
+            prefs.setLlmModel(llmModel)
+            testConnection()
+        }
+    }
+
+    // ── Demo seed ─────────────────────────────────────────────────────────
+
+    private fun seedDemoIfEmpty() {
+        viewModelScope.launch {
+            if (obsDao.count() == 0) {
+                listOf(
+                    Triple("Physis Mobile v0.1 — deployed 31 December 2026", "note", "demo"),
+                    Triple("Release Mobile MVP before 20:00 tonight", "goal", "demo"),
+                    Triple("physis-service 1.11.6 is running on pansa loopback", "fact", "demo"),
+                    Triple("omo-ts is the designated build host: 10 GiB RAM, Temurin 17, Android SDK ready", "fact", "demo"),
+                    Triple("The mobile app connects to the same physis-service that powers praxis", "fact", "demo"),
+                    Triple("Infrastructure: pansa → omo-ts via Tailscale for heavy builds", "fact", "demo"),
+                ).forEach { (content, kind, source) ->
+                    obsDao.insert(Observation(content = content, kind = kind, source = source))
+                }
+                loadObservations()
+            }
+        }
+    }
+}
