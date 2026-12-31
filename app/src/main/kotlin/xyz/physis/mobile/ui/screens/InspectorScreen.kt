@@ -160,7 +160,7 @@ fun InspectorScreen(
 
             // ── Tab content ───────────────────────────────────────────────
             when (selectedTab) {
-                0 -> PropertiesTab(node)
+                0 -> PropertiesTab(node, nodeId, vm)
                 1 -> RelationsTab(node, remoteNodes, vm)
                 2 -> EvidenceTab(node)
                 3 -> HistoryTab(node)
@@ -191,7 +191,8 @@ fun InspectorScreen(
 }
 
 @Composable
-private fun PropertiesTab(node: InspectorObject) {
+private fun PropertiesTab(node: InspectorObject, nodeId: String?, vm: MainViewModel) {
+    var showAlias by remember { mutableStateOf(false) }
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -231,6 +232,22 @@ private fun PropertiesTab(node: InspectorObject) {
                 ActionChip(Icons.Default.AccountTree, "Relate") {}
                 ActionChip(Icons.Default.SmartToy, "Delegate") {}
                 ActionChip(Icons.AutoMirrored.Filled.AltRoute, "Simulate") {}
+                ActionChip(Icons.Default.Edit, "Name this") { showAlias = true }
+            }
+            if (showAlias && nodeId != null) {
+                var aliasText by remember { mutableStateOf("") }
+                AlertDialog(
+                    onDismissRequest = { showAlias = false },
+                    title = { Text("Name this object") },
+                    text = { OutlinedTextField(value = aliasText, onValueChange = { aliasText = it }, label = { Text("Alias") }) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            if (aliasText.isNotBlank()) vm.addAlias(aliasText.trim(), nodeId, "entity")
+                            showAlias = false
+                        }) { Text("Save") }
+                    },
+                    dismissButton = { TextButton(onClick = { showAlias = false }) { Text("Cancel") } }
+                )
             }
         }
     }

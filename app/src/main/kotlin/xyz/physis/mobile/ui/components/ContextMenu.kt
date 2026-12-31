@@ -145,6 +145,7 @@ private fun buildContextActions(objectKind: String): List<ContextActionDef> = bu
     add(ContextActionDef("Inspect", Icons.Default.OpenInFull, ContextAction.Inspect))
     add(ContextActionDef("View evidence", Icons.Default.Verified, ContextAction.ViewEvidence))
     add(ContextActionDef("Relate to…", Icons.Default.AccountTree, ContextAction.Relate()))
+    add(ContextActionDef("Carry", Icons.Default.CollectionsBookmark, ContextAction.Carry))
     add(ContextActionDef("Delegate to agent", Icons.Default.SmartToy, ContextAction.Delegate()))
     add(ContextActionDef("Pin", Icons.Default.PushPin, ContextAction.Pin))
     add(ContextActionDef("Copy text", Icons.Default.ContentCopy, ContextAction.CopyText))

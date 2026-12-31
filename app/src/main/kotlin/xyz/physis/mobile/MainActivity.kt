@@ -143,10 +143,12 @@ fun PhysisApp(vm: MainViewModel) {
             }
         }
     ) { innerPadding ->
+        Column(Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
+        xyz.physis.mobile.ui.components.CarryTray(vm)
         NavHost(
             navController = navController,
             startDestination = Screen.Home.route,
-            modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding())
+            modifier = Modifier.weight(1f)
         ) {
             composable(Screen.Home.route)     { HomeScreen(vm) }
             composable(Screen.Field.route)    { FieldScreen(vm) }
@@ -170,6 +172,7 @@ fun PhysisApp(vm: MainViewModel) {
                     onBack = { navController.popBackStack() }
                 )
             }
+        }
         }
     }
 }

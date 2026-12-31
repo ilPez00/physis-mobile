@@ -79,6 +79,7 @@ sealed class ContextAction {
     data class Delegate(val agentId: String? = null) : ContextAction()
     object ViewEvidence : ContextAction()
     object ForkWorld : ContextAction()
+    object Carry : ContextAction()
     object CopyText : ContextAction()
 }
 

@@ -213,6 +213,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // ── Magic textbox intent routing ──────────────────────────────────────
 
     fun dispatchIntent(query: String) {
+        val alias = resolveAlias(query.trim())
+        if (alias != null) {
+            viewModelScope.launch { _feedback.emit("Resolved: ${alias.alias} → ${alias.objectId}") }
+        }
         when (xyz.physis.mobile.model.IntentClassifier.classify(query)) {
             xyz.physis.mobile.model.IntentKind.OBSERVE -> {
                 val content = query.substringAfter(" ", query)
