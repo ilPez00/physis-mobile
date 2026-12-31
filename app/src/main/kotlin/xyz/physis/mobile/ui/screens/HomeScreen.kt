@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -104,7 +105,7 @@ fun HomeScreen(vm: MainViewModel) {
                         vm.dispatchIntent(query)
                         query = ""
                     }) {
-                        Icon(Icons.Default.Send, contentDescription = "Send", tint = PhysisGold)
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send", tint = PhysisGold)
                     }
                 }
             },
@@ -325,7 +326,7 @@ fun SimpleHome(vm: MainViewModel) {
 
         val buttons = listOf(
             Triple("Call", Icons.Default.Call, "tel:"),
-            Triple("Messages", Icons.Default.Message, "sms:"),
+            Triple("Messages", Icons.AutoMirrored.Filled.Message, "sms:"),
             Triple("Photos", Icons.Default.Photo, "content://media/external/images/media"),
             Triple("Family", Icons.Default.People, null),
             Triple("My day", Icons.Default.Today, null),

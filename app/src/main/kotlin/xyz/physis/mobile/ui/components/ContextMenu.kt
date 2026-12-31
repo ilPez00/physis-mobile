@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -149,7 +150,7 @@ private fun buildContextActions(objectKind: String): List<ContextActionDef> = bu
     add(ContextActionDef("Copy text", Icons.Default.ContentCopy, ContextAction.CopyText))
     add(ContextActionDef("Share", Icons.Default.Share, ContextAction.Share))
     if (objectKind == "hypothesis") {
-        add(ContextActionDef("Fork world (simulate)", Icons.Default.AltRoute, ContextAction.ForkWorld))
+        add(ContextActionDef("Fork world (simulate)", Icons.AutoMirrored.Filled.AltRoute, ContextAction.ForkWorld))
     }
     add(ContextActionDef("Delete", Icons.Default.DeleteOutline, ContextAction.Delete, destructive = true))
 }

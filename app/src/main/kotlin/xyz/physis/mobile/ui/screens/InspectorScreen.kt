@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -105,7 +106,7 @@ fun InspectorScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.Default.ArrowBack, null, tint = PhysisText)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = PhysisText)
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Row(
@@ -229,7 +230,7 @@ private fun PropertiesTab(node: InspectorObject) {
                 ActionChip(Icons.Default.Add, "Observe") {}
                 ActionChip(Icons.Default.AccountTree, "Relate") {}
                 ActionChip(Icons.Default.SmartToy, "Delegate") {}
-                ActionChip(Icons.Default.AltRoute, "Simulate") {}
+                ActionChip(Icons.AutoMirrored.Filled.AltRoute, "Simulate") {}
             }
         }
     }
@@ -456,7 +457,7 @@ private fun RelationRow(label: String, verb: String) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Default.ArrowForward, null, tint = PhysisVioletDim, modifier = Modifier.size(14.dp))
+        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = PhysisVioletDim, modifier = Modifier.size(14.dp))
         Text(verb, color = PhysisVioletDim, fontSize = 11.sp)
         Text(label, color = PhysisText, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 1)
     }

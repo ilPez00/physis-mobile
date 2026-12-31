@@ -8,6 +8,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -100,7 +101,7 @@ private fun AgentList(
             if (conversations.isEmpty()) {
                 item {
                     EmptyState(
-                        icon = Icons.Default.Chat,
+                        icon = Icons.AutoMirrored.Filled.Chat,
                         title = "No sessions yet",
                         subtitle = "Start a conversation with any agent above"
                     )
@@ -224,7 +225,7 @@ private fun ConversationView(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = PhysisText)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = PhysisText)
             }
             Text(text = agent.icon, fontSize = 20.sp)
             Column(modifier = Modifier.weight(1f)) {
@@ -254,7 +255,7 @@ private fun ConversationView(
             if (messages.isEmpty()) {
                 item {
                     EmptyState(
-                        icon = Icons.Default.Chat,
+                        icon = Icons.AutoMirrored.Filled.Chat,
                         title = "Start a conversation",
                         subtitle = "Ask ${agent.name} anything"
                     )
@@ -313,7 +314,7 @@ private fun ConversationView(
                     contentColor = PhysisText
                 )
             ) {
-                Icon(Icons.Default.Send, contentDescription = "Send")
+                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
             }
         }
     }

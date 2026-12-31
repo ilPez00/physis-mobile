@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -330,7 +331,7 @@ private fun SimpleCall(onBack: () -> Unit) {
         ) {
             SimpleButton(
                 label = "Delete",
-                icon = Icons.Default.Backspace,
+                icon = Icons.AutoMirrored.Filled.Backspace,
                 modifier = Modifier.weight(1f),
                 containerColor = PhysisSurface2,
                 onClick = { if (number.isNotEmpty()) number = number.dropLast(1) }
@@ -591,7 +592,7 @@ private fun SimpleTopBar(title: String, onBack: () -> Unit) {
                 .size(56.dp)
                 .semantics { contentDescription = "Go back" }
         ) {
-            Icon(Icons.Default.ArrowBack, null, tint = PhysisText, modifier = Modifier.size(28.dp))
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = PhysisText, modifier = Modifier.size(28.dp))
         }
         Text(title, color = PhysisText, fontSize = 22.sp, fontWeight = FontWeight.Medium)
     }

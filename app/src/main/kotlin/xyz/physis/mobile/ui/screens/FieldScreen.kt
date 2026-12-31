@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -367,7 +368,7 @@ private fun FieldHeader(
                             onClick = onZoomOut,
                             modifier = Modifier.size(32.dp)
                         ) {
-                            Icon(Icons.Default.ArrowBack, null, tint = PhysisTextDim, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = PhysisTextDim, modifier = Modifier.size(18.dp))
                         }
                         Text(
                             focusedNode?.label?.take(28)?.let { if (focusedNode.label.length > 28) "$it…" else it } ?: "Entity",
