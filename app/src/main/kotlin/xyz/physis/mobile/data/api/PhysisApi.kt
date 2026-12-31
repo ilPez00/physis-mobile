@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -27,6 +28,8 @@ object PrefKeys {
     val LLM_ENDPOINT = stringPreferencesKey("llm_endpoint")
     val LLM_KEY      = stringPreferencesKey("llm_key")
     val LLM_MODEL    = stringPreferencesKey("llm_model")
+    val PROFILE      = stringPreferencesKey("profile")
+    val ONBOARDED    = booleanPreferencesKey("onboarded")
 }
 
 class PhysisPreferences(private val context: Context) {
@@ -40,12 +43,16 @@ class PhysisPreferences(private val context: Context) {
         .map { it[PrefKeys.LLM_KEY] ?: "" }
     val llmModelFlow: Flow<String> = context.dataStore.data
         .map { it[PrefKeys.LLM_MODEL] ?: "gpt-4o-mini" }
+    val profileFlow: Flow<String> = context.dataStore.data.map { it[PrefKeys.PROFILE] ?: "SIMPLE" }
+    val onboardedFlow: Flow<Boolean> = context.dataStore.data.map { it[PrefKeys.ONBOARDED] ?: false }
 
     suspend fun setEndpoint(v: String) = context.dataStore.edit { it[PrefKeys.ENDPOINT] = v }
     suspend fun setToken(v: String)    = context.dataStore.edit { it[PrefKeys.TOKEN] = v }
     suspend fun setLlmEndpoint(v: String) = context.dataStore.edit { it[PrefKeys.LLM_ENDPOINT] = v }
     suspend fun setLlmKey(v: String)   = context.dataStore.edit { it[PrefKeys.LLM_KEY] = v }
     suspend fun setLlmModel(v: String) = context.dataStore.edit { it[PrefKeys.LLM_MODEL] = v }
+    suspend fun setProfile(v: String) = context.dataStore.edit { it[PrefKeys.PROFILE] = v }
+    suspend fun setOnboarded(v: Boolean) = context.dataStore.edit { it[PrefKeys.ONBOARDED] = v }
 
     suspend fun snapshot(): PhysisSnapshot {
         return PhysisSnapshot(

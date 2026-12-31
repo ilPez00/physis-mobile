@@ -86,6 +86,12 @@ fun PhysisApp(vm: MainViewModel) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val uiProfile by vm.uiProfile.collectAsState()
+    val onboarded by vm.onboardedFlow.collectAsState(initial = false)
+
+    if (!onboarded) {
+        OnboardingScreen(vm = vm, onComplete = {})
+        return
+    }
 
     // Simple profile gets its own full-screen experience
     if (uiProfile == xyz.physis.mobile.model.UiProfile.SIMPLE) {

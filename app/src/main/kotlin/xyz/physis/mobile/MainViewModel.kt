@@ -71,6 +71,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val feedback: SharedFlow<String> = _feedback.asSharedFlow()
 
     init {
+        viewModelScope.launch { prefs.profileFlow.collect { p -> _uiProfile.value = xyz.physis.mobile.model.UiProfile.valueOf(p) } }
         loadObservations()
         loadConversations()
         testConnection()
@@ -264,13 +265,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _uiProfile = MutableStateFlow(xyz.physis.mobile.model.UiProfile.SIMPLE)
     val uiProfile: StateFlow<xyz.physis.mobile.model.UiProfile> = _uiProfile.asStateFlow()
+    val onboardedFlow: Flow<Boolean> = prefs.onboardedFlow
 
     fun setUiProfile(profile: xyz.physis.mobile.model.UiProfile) {
         _uiProfile.value = profile
         viewModelScope.launch {
-            prefs.setEndpoint(prefs.endpointFlow.first()) // force save to trigger recompose
+            prefs.setProfile(profile.name)
             _feedback.emit("Profile: ${profile.label}")
         }
+    }
+
+    fun completeOnboarding(profile: xyz.physis.mobile.model.UiProfile) {
+        setUiProfile(profile)
+        viewModelScope.launch { prefs.setOnboarded(true) }
     }
 
     // ── Entity operations ─────────────────────────────────────────────────
