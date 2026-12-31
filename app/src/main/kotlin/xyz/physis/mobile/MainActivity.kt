@@ -21,7 +21,7 @@ import androidx.navigation.compose.*
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import xyz.physis.mobile.ui.screens.*
-import xyz.physis.mobile.ui.theme.PhysisMobileTheme
+import androidx.navigation.NavTypeimport xyz.physis.mobile.ui.theme.PhysisMobileTheme
 
 class MainActivity : ComponentActivity() {
 
@@ -69,11 +69,14 @@ class MainActivity : ComponentActivity() {
 }
 
 sealed class Screen(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    object Home    : Screen("home",    "Home",    Icons.Default.Home)
-    object World   : Screen("world",   "World",   Icons.Default.Hub)
-    object Memory  : Screen("memory",  "Memory",  Icons.Default.History)
-    object Agents  : Screen("agents",  "Agents",  Icons.Default.SmartToy)
-    object Settings: Screen("settings","Settings",Icons.Default.Settings)
+    object Home     : Screen("home",      "Home",    Icons.Default.Home)
+    object World    : Screen("world",     "World",   Icons.Default.Hub)
+    object Memory   : Screen("memory",    "Memory",  Icons.Default.History)
+    object Agents   : Screen("agents",    "Agents",  Icons.Default.SmartToy)
+    object Delta    : Screen("delta",     "Delta",   Icons.Default.ChangeCircle)
+    object Settings : Screen("settings",  "Settings",Icons.Default.Settings)
+    // Non-tab destinations
+    object Inspector: Screen("inspector/{nodeId}", "Inspector", Icons.Default.OpenInFull)
 }
 
 @Composable
@@ -82,7 +85,7 @@ fun PhysisApp(vm: MainViewModel) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
-    val screens = listOf(Screen.Home, Screen.World, Screen.Memory, Screen.Agents, Screen.Settings)
+    val screens = listOf(Screen.Home, Screen.World, Screen.Memory, Screen.Agents, Screen.Delta, Screen.Settings)
 
     Scaffold(
         bottomBar = {
@@ -122,10 +125,24 @@ fun PhysisApp(vm: MainViewModel) {
             modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding())
         ) {
             composable(Screen.Home.route)     { HomeScreen(vm) }
-            composable(Screen.World.route)    { WorldScreen(vm) }
+            composable(Screen.World.route)    { WorldScreen(vm, navController) }
             composable(Screen.Memory.route)   { MemoryScreen(vm) }
             composable(Screen.Agents.route)   { AgentsScreen(vm) }
+            composable(Screen.Delta.route)    { DeltaScreen(vm) }
             composable(Screen.Settings.route) { SettingsScreen(vm) }
+            composable(
+                route = "inspector/{nodeId}",
+                arguments = listOf(androidx.navigation.navArgument("nodeId") {
+                    type = androidx.navigation.NavType.StringType
+                })
+            ) { backStack ->
+                val nodeId = backStack.arguments?.getString("nodeId")
+                InspectorScreen(
+                    nodeId = nodeId,
+                    vm = vm,
+                    onBack = { navController.popBackStack() }
+                )
+            }
         }
     }
 }

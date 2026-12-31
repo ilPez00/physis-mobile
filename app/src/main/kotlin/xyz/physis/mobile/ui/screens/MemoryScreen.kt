@@ -1,6 +1,8 @@
 package xyz.physis.mobile.ui.screens
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import xyz.physis.mobile.MainViewModel
 import xyz.physis.mobile.model.Observation
+import xyz.physis.mobile.ui.components.PhysisContextMenu
+import xyz.physis.mobile.model.ContextAction
 import xyz.physis.mobile.ui.theme.*
 
 @Composable
@@ -27,6 +31,7 @@ fun MemoryScreen(vm: MainViewModel) {
     val observations by vm.observations.collectAsState(initial = emptyList())
     val isSaving by vm.isSaving.collectAsState()
     val remoteNodes by vm.remoteNodes.collectAsState(initial = emptyList())
+    var contextMenuObs by remember { mutableStateOf<Observation?>(null) }
 
     val displayList = remember(observations, searchQuery, remoteNodes) {
         if (searchQuery.isBlank()) {
@@ -36,6 +41,7 @@ fun MemoryScreen(vm: MainViewModel) {
         }
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -43,14 +49,24 @@ fun MemoryScreen(vm: MainViewModel) {
             .statusBarsPadding()
     ) {
         // ── Header ─────────────────────────────────────────────────────────
-        Text(
-            text = "Memory",
-            color = PhysisGold,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 2.sp,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Memory",
+                color = PhysisGold,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 2.sp
+            )
+            IconButton(onClick = { vm.shareExport() }) {
+                Icon(Icons.Default.FileUpload, contentDescription = "Export", tint = PhysisTextDim)
+            }
+        }
 
         // ── Search ─────────────────────────────────────────────────────────
         OutlinedTextField(
@@ -193,21 +209,46 @@ fun MemoryScreen(vm: MainViewModel) {
                 }
             } else {
                 items(displayList, key = { it.id }) { obs ->
-                    MemoryCard(obs) { vm.deleteObservation(obs) }
+                    MemoryCard(obs,
+                        onLongPress = { contextMenuObs = obs },
+                        onDelete = { vm.deleteObservation(obs) }
+                    )
                 }
             }
         }
-    }
-}
+    } // end Column
 
+    // ── Context menu ──────────────────────────────────────────────────────
+    contextMenuObs?.let { obs ->
+        PhysisContextMenu(
+            visible = true,
+            objectLabel = obs.content.take(60),
+            objectKind = obs.kind,
+            onAction = { action ->
+                when (action) {
+                    is ContextAction.Delete   -> { vm.deleteObservation(obs); contextMenuObs = null }
+                    is ContextAction.Share    -> { vm.shareText(obs.content); contextMenuObs = null }
+                    is ContextAction.CopyText -> { vm.copyToClipboard(obs.content); contextMenuObs = null }
+                    else -> contextMenuObs = null
+                }
+            },
+            onDismiss = { contextMenuObs = null }
+        )
+    }
+} // end Box + MemoryScreen
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MemoryCard(obs: Observation, onDelete: () -> Unit) {
+private fun MemoryCard(obs: Observation, onLongPress: () -> Unit = {}, onDelete: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { expanded = !expanded },
+            .combinedClickable(
+                onLongClick = onLongPress,
+                onClick = { expanded = !expanded }
+            ),
         shape = RoundedCornerShape(10.dp),
         colors = CardDefaults.cardColors(containerColor = PhysisSurface)
     ) {
@@ -265,3 +306,5 @@ private fun MemoryCard(obs: Observation, onDelete: () -> Unit) {
         }
     }
 }
+
+// Context menu is rendered at the MemoryScreen level (see above)

@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
 import androidx.compose.ui.unit.sp
 import xyz.physis.mobile.MainViewModel
 import xyz.physis.mobile.model.CoherenceNode
@@ -20,7 +21,7 @@ import xyz.physis.mobile.model.MachineEntry
 import xyz.physis.mobile.ui.theme.*
 
 @Composable
-fun WorldScreen(vm: MainViewModel) {
+fun WorldScreen(vm: MainViewModel, navController: NavController? = null) {
     val machines by vm.machines.collectAsState(initial = emptyList())
     val remoteNodes by vm.remoteNodes.collectAsState(initial = emptyList())
     val connectionStatus by vm.connectionStatus.collectAsState()
@@ -69,8 +70,8 @@ fun WorldScreen(vm: MainViewModel) {
 
         when (selectedTab) {
             0 -> MachinesTab(machines, vm)
-            1 -> CoherenceTab(remoteNodes, vm)
-            2 -> EntitiesTab(vm)
+            1 -> CoherenceTab(remoteNodes, vm, navController)
+            2 -> EntitiesTab(vm, navController)
         }
     }
 }
@@ -180,7 +181,7 @@ private fun MachineCard(
 }
 
 @Composable
-private fun CoherenceTab(nodes: List<CoherenceNode>, vm: MainViewModel) {
+private fun CoherenceTab(nodes: List<CoherenceNode>, vm: MainViewModel, navController: NavController? = null) {
     LaunchedEffect(Unit) { vm.loadRemoteNodes() }
 
     LazyColumn(
@@ -198,16 +199,16 @@ private fun CoherenceTab(nodes: List<CoherenceNode>, vm: MainViewModel) {
             }
         } else {
             items(nodes, key = { it.id }) { node ->
-                CoherenceNodeCard(node)
+                CoherenceNodeCard(node, onClick = { navController?.navigate("inspector/${node.id}") })
             }
         }
     }
 }
 
 @Composable
-private fun CoherenceNodeCard(node: CoherenceNode) {
+private fun CoherenceNodeCard(node: CoherenceNode, onClick: () -> Unit = {}) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable { onClick() },
         shape = RoundedCornerShape(10.dp),
         colors = CardDefaults.cardColors(containerColor = PhysisSurface)
     ) {
@@ -251,7 +252,7 @@ private fun CoherenceNodeCard(node: CoherenceNode) {
 }
 
 @Composable
-private fun EntitiesTab(vm: MainViewModel) {
+private fun EntitiesTab(vm: MainViewModel, navController: NavController? = null) {
     val observations by vm.observations.collectAsState(initial = emptyList())
 
     // Derive a simple entity list from local observations

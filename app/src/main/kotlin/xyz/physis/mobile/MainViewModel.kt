@@ -1,6 +1,10 @@
 package xyz.physis.mobile
 
 import android.app.Application
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.*
@@ -18,6 +22,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val msgDao  = db.messageDao()
     private val client  = PhysisClient(app)
     private val prefs   = PhysisPreferences(app)
+    private val appCtx  = app.applicationContext
 
     // ── Prefs flows (exposed for SettingsScreen) ─────────────────────────
     val endpointFlow    = prefs.endpointFlow
@@ -253,10 +258,75 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ── Delta tracking ────────────────────────────────────────────────────
+
+    private val _deltaLastChecked = MutableStateFlow(0L)
+    val deltaLastChecked: StateFlow<Long> = _deltaLastChecked.asStateFlow()
+
+    fun markDeltaChecked() {
+        _deltaLastChecked.value = System.currentTimeMillis()
+    }
+
+    // ── Entity operations ─────────────────────────────────────────────────
+
+    fun deleteObservationById(id: String) {
+        viewModelScope.launch {
+            val obs = obsDao.getAll().find { it.id == id } ?: return@launch
+            obsDao.delete(obs)
+            loadObservations()
+        }
+    }
+
+    // ── System operations ─────────────────────────────────────────────────
+
+    fun shareText(text: String) {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        appCtx.startActivity(Intent.createChooser(intent, "Share via").apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        })
+    }
+
+    fun copyToClipboard(text: String) {
+        val cm = appCtx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("Physis", text))
+        viewModelScope.launch { _feedback.emit("Copied to clipboard") }
+    }
+
+    // ── Export / import ───────────────────────────────────────────────────
+
+    fun exportWorldModel(): String {
+        val obs = _observations.value
+        val sb = StringBuilder()
+        sb.appendLine("# Physis Mobile export — ${java.util.Date()}")
+        sb.appendLine("# ${obs.size} observations")
+        sb.appendLine()
+        obs.forEach { o ->
+            sb.appendLine("---")
+            sb.appendLine("id: ${o.id}")
+            sb.appendLine("kind: ${o.kind}")
+            sb.appendLine("source: ${o.source}")
+            sb.appendLine("timestamp: ${o.timestamp}")
+            sb.appendLine("synced: ${o.synced}")
+            sb.appendLine()
+            sb.appendLine(o.content)
+        }
+        return sb.toString()
+    }
+
+    fun shareExport() {
+        viewModelScope.launch {
+            val text = exportWorldModel()
+            shareText(text)
+        }
+    }
+
     // ── Demo seed ─────────────────────────────────────────────────────────
 
-    private fun seedDemoIfEmpty() {
-        viewModelScope.launch {
+    private fun seedDemoIfEmpty() {        viewModelScope.launch {
             if (obsDao.count() == 0) {
                 listOf(
                     Triple("Physis Mobile v0.1 — deployed 31 December 2026", "note", "demo"),
