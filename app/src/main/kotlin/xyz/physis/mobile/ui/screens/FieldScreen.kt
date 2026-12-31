@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.ImeAction
@@ -1080,6 +1081,35 @@ private fun FieldInputBar(
                 keyboardActions = KeyboardActions(onSend = { onSubmit() }),
                 maxLines = 4
             )
+            val context = LocalContext.current
+            val voiceLauncher = rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+            ) { result ->
+                val spoken = result.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)
+                val text = spoken?.firstOrNull()
+                if (!text.isNullOrBlank()) onInputChange(text)
+            }
+            val permLauncher = rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+            ) { granted ->
+                if (granted) voiceLauncher.launch(android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+    putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Speak…")
+})
+            }
+            IconButton(onClick = {
+                if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    voiceLauncher.launch(android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+    putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Speak…")
+})
+                } else {
+                    permLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+                }
+            }) {
+                Icon(Icons.Default.Mic, contentDescription = "Voice input", tint = PhysisTextDim)
+            }
+
             FilledIconButton(
                 onClick = onSubmit,
                 enabled = input.isNotBlank(),
