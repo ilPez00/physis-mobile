@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import xyz.physis.mobile.MainViewModel
 import xyz.physis.mobile.engine.PhysisEngine
 import xyz.physis.mobile.model.ConnectionStatus
+import xyz.physis.mobile.model.UiProfile
 import xyz.physis.mobile.ui.theme.*
 
 @Composable
@@ -35,6 +36,12 @@ fun HomeScreen(vm: MainViewModel) {
     val observations by vm.observations.collectAsState(initial = emptyList())
     val connectionStatus by vm.connectionStatus.collectAsState()
     val pendingShare by vm.pendingShareText.collectAsState()
+    val profile by vm.uiProfile.collectAsState()
+
+    if (profile == UiProfile.SIMPLE) {
+        SimpleHome(vm)
+        return
+    }
 
     LaunchedEffect(pendingShare) {
         if (pendingShare.isNotBlank()) {
@@ -282,5 +289,128 @@ fun formatTimestamp(ts: Long): String {
             java.util.Calendar.getInstance().also { it.timeInMillis = ts }.get(java.util.Calendar.MINUTE)
         )
         else               -> java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date(ts))
+    }
+}
+
+
+// ── Simple Home (elderly-friendly) ────────────────────────────────────────────
+
+@Composable
+fun SimpleHome(vm: MainViewModel) {
+    val context = LocalContext.current
+    val time = remember { mutableStateOf("") }
+    // update time every minute
+    LaunchedEffect(Unit) {
+        while (true) {
+            time.value = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
+            kotlinx.coroutines.delay(30_000)
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(PhysisNearBlack)
+            .statusBarsPadding()
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(Modifier.height(24.dp))
+        Text(time.value, color = PhysisGold, fontSize = 72.sp, fontWeight = FontWeight.Light)
+        Text(
+            java.text.SimpleDateFormat("EEEE, d MMMM", java.util.Locale.getDefault()).format(java.util.Date()),
+            color = PhysisTextDim, fontSize = 18.sp
+        )
+        Spacer(Modifier.height(32.dp))
+
+        val buttons = listOf(
+            Triple("Call", Icons.Default.Call, "tel:"),
+            Triple("Messages", Icons.Default.Message, "sms:"),
+            Triple("Photos", Icons.Default.Photo, "content://media/external/images/media"),
+            Triple("Family", Icons.Default.People, null),
+            Triple("My day", Icons.Default.Today, null),
+            Triple("Places", Icons.Default.Place, null),
+        )
+
+        // 2-column grid of large buttons
+        for (row in buttons.chunked(2)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                row.forEach { (label, icon, _) ->
+                    SimpleBigButton(
+                        label = label,
+                        icon = icon,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            when (label) {
+                                "Call" -> {
+                                    val i = Intent(Intent.ACTION_DIAL)
+                                    context.startActivity(i)
+                                }
+                                "Messages" -> {
+                                    val i = Intent(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_APP_MESSAGING) }
+                                    context.startActivity(i)
+                                }
+                                "Photos" -> {
+                                    val i = Intent(Intent.ACTION_VIEW).apply { type = "image/*" }
+                                    context.startActivity(Intent.createChooser(i, "Photos"))
+                                }
+                                else -> {
+                                    // no-op for now
+                                }
+                            }
+                        }
+                    )
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+
+        Spacer(Modifier.weight(1f))
+
+        // Universal textbox (voice-friendly)
+        OutlinedTextField(
+            value = "",
+            onValueChange = {},
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("Tell me what you need", color = PhysisOutline, fontSize = 18.sp) },
+            shape = RoundedCornerShape(16.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = PhysisSurface,
+                unfocusedContainerColor = PhysisSurface,
+                focusedBorderColor = PhysisViolet,
+                unfocusedBorderColor = PhysisOutline
+            ),
+            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 18.sp, color = PhysisText),
+            singleLine = true
+        )
+        Spacer(Modifier.height(8.dp))
+        Text("All apps", color = PhysisViolet, fontSize = 16.sp, modifier = Modifier.clickable { })
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun SimpleBigButton(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.height(120.dp),
+        shape = RoundedCornerShape(20.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = PhysisSurface, contentColor = PhysisText),
+        border = BorderStroke(1.dp, PhysisOutline)
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Icon(icon, null, tint = PhysisViolet, modifier = Modifier.size(40.dp))
+            Spacer(Modifier.height(8.dp))
+            Text(label, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+        }
     }
 }
