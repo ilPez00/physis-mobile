@@ -21,7 +21,8 @@ import androidx.navigation.compose.*
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import xyz.physis.mobile.ui.screens.*
-import androidx.navigation.NavTypeimport xyz.physis.mobile.ui.theme.PhysisMobileTheme
+import androidx.navigation.NavType
+import xyz.physis.mobile.ui.theme.PhysisMobileTheme
 
 class MainActivity : ComponentActivity() {
 
