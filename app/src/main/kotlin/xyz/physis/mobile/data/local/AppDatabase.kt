@@ -1,5 +1,8 @@
 package xyz.physis.mobile.data.local
 
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+
 import android.content.Context
 import androidx.room.*
 import xyz.physis.mobile.model.Conversation
@@ -8,10 +11,10 @@ import xyz.physis.mobile.model.Observation
 
 @Dao
 interface ObservationDao {
-    @Query("SELECT * FROM observations ORDER BY timestamp DESC")
+    @Query("SELECT * FROM observations WHERE workspace = 'user' OR workspace IS NULL ORDER BY timestamp DESC")
     suspend fun getAll(): List<Observation>
 
-    @Query("SELECT * FROM observations ORDER BY timestamp DESC LIMIT :limit")
+    @Query("SELECT * FROM observations WHERE (workspace = 'user' OR workspace IS NULL) ORDER BY timestamp DESC LIMIT :limit")
     suspend fun getRecent(limit: Int = 50): List<Observation>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -20,7 +23,7 @@ interface ObservationDao {
     @Delete
     suspend fun delete(observation: Observation)
 
-    @Query("SELECT * FROM observations WHERE content LIKE '%' || :query || '%' ORDER BY timestamp DESC")
+    @Query("SELECT * FROM observations WHERE (workspace = 'user' OR workspace IS NULL) AND content LIKE '%' || :query || '%' ORDER BY timestamp DESC")
     suspend fun search(query: String): List<Observation>
 
     @Query("UPDATE observations SET synced = 1, remoteId = :remoteId WHERE id = :id")
@@ -28,6 +31,12 @@ interface ObservationDao {
 
     @Query("SELECT COUNT(*) FROM observations")
     suspend fun count(): Int
+
+    @Query("DELETE FROM observations WHERE workspace = 'demo'")
+    suspend fun deleteDemo()
+
+    @Query("SELECT COUNT(*) FROM observations WHERE workspace = 'demo'")
+    suspend fun countDemo(): Int
 }
 
 @Dao
@@ -59,7 +68,7 @@ interface MessageDao {
 
 @Database(
     entities = [Observation::class, Conversation::class, Message::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -76,7 +85,13 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "physis-mobile.db"
-                ).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
             }
+    }
+}
+
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE observations ADD COLUMN workspace TEXT NOT NULL DEFAULT 'user'")
     }
 }

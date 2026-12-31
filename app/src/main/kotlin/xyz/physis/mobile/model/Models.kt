@@ -14,7 +14,8 @@ data class Observation(
     val kind: String = "fact",            // fact | hypothesis | goal | note
     val timestamp: Long = System.currentTimeMillis(),
     val synced: Boolean = false,
-    val remoteId: String? = null
+    val remoteId: String? = null,
+    val workspace: String = "user"   // user | demo
 )
 
 // ── Agent conversation (Room) ────────────────────────────────────────────────

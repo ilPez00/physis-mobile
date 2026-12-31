@@ -165,6 +165,19 @@ fun SettingsScreen(vm: MainViewModel) {
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        // ── Data ───────────────────────────────────────────────────────────
+        SettingsSection(title = "Data") {
+            OutlinedButton(
+                onClick = { vm.deleteDemoData() },
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = PhysisTextDim),
+                border = BorderStroke(1.dp, PhysisOutline)
+            ) {
+                Text("Delete demo data")
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
         // ── Quick presets ──────────────────────────────────────────────────
         SettingsSection(title = "Quick presets") {
             listOf(

@@ -106,6 +106,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun deleteDemoData() {
+        viewModelScope.launch {
+            obsDao.deleteDemo()
+            loadObservations()
+            _feedback.emit("Demo data removed")
+        }
+    }
+
     fun handleSharedText(text: String) {
         _pendingShareText.value = text
         viewModelScope.launch {
@@ -349,7 +357,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     Triple("The mobile app connects to the same physis-service that powers praxis", "fact", "demo"),
                     Triple("Infrastructure: pansa → omo-ts via Tailscale for heavy builds", "fact", "demo"),
                 ).forEach { (content, kind, source) ->
-                    obsDao.insert(Observation(content = content, kind = kind, source = source))
+                    obsDao.insert(Observation(content = content, kind = kind, source = source, workspace = "demo"))
                 }
                 loadObservations()
             }
