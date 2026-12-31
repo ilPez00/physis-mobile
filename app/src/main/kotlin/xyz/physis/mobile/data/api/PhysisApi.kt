@@ -18,6 +18,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.logging.HttpLoggingInterceptor
 import xyz.physis.mobile.model.*
+import xyz.physis.mobile.core.security.KeystoreHelper
 import java.util.concurrent.TimeUnit
 
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "physis_settings")
@@ -36,7 +37,7 @@ class PhysisPreferences(private val context: Context) {
     val endpointFlow: Flow<String> = context.dataStore.data
         .map { it[PrefKeys.ENDPOINT] ?: "" }
     val tokenFlow: Flow<String> = context.dataStore.data
-        .map { it[PrefKeys.TOKEN] ?: "" }
+        .map { KeystoreHelper.decrypt(it[PrefKeys.TOKEN] ?: "") }
     val llmEndpointFlow: Flow<String> = context.dataStore.data
         .map { it[PrefKeys.LLM_ENDPOINT] ?: "" }
     val llmKeyFlow: Flow<String> = context.dataStore.data
@@ -47,7 +48,7 @@ class PhysisPreferences(private val context: Context) {
     val onboardedFlow: Flow<Boolean> = context.dataStore.data.map { it[PrefKeys.ONBOARDED] ?: false }
 
     suspend fun setEndpoint(v: String) = context.dataStore.edit { it[PrefKeys.ENDPOINT] = v }
-    suspend fun setToken(v: String)    = context.dataStore.edit { it[PrefKeys.TOKEN] = v }
+    suspend fun setToken(v: String)    = context.dataStore.edit { it[PrefKeys.TOKEN] = KeystoreHelper.encrypt(v) }
     suspend fun setLlmEndpoint(v: String) = context.dataStore.edit { it[PrefKeys.LLM_ENDPOINT] = v }
     suspend fun setLlmKey(v: String)   = context.dataStore.edit { it[PrefKeys.LLM_KEY] = v }
     suspend fun setLlmModel(v: String) = context.dataStore.edit { it[PrefKeys.LLM_MODEL] = v }
