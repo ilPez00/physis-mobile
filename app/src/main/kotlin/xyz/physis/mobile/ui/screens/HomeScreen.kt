@@ -25,6 +25,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import xyz.physis.mobile.MainViewModel
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.core.graphics.drawable.toBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.lazy.grid.GridCells
 import xyz.physis.mobile.engine.PhysisEngine
 import xyz.physis.mobile.model.ConnectionStatus
 import xyz.physis.mobile.model.UiProfile
@@ -41,6 +47,10 @@ fun HomeScreen(vm: MainViewModel) {
 
     if (profile == UiProfile.SIMPLE) {
         SimpleHome(vm)
+        return
+    }
+    if (profile == UiProfile.EVERYDAY) {
+        EverydayHome(vm)
         return
     }
 
@@ -412,6 +422,103 @@ private fun SimpleBigButton(
             Icon(icon, null, tint = PhysisViolet, modifier = Modifier.size(40.dp))
             Spacer(Modifier.height(8.dp))
             Text(label, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+        }
+    }
+}
+
+
+// ── Everyday Home (modern launcher-ish) ───────────────────────────────────────
+
+@Composable
+fun EverydayHome(vm: MainViewModel) {
+    val context = LocalContext.current
+    var query by remember { mutableStateOf("") }
+    val pm = context.packageManager
+    val apps = remember {
+        val intent = Intent(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) }
+        pm.queryIntentActivities(intent, 0)
+            .map { it.activityInfo }
+            .distinctBy { it.packageName }
+            .sortedBy { it.loadLabel(pm).toString() }
+    }
+    val filtered = remember(query, apps) {
+        if (query.isBlank()) apps else apps.filter { it.loadLabel(pm).toString().contains(query, ignoreCase = true) }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(PhysisNearBlack)
+            .statusBarsPadding()
+            .padding(16.dp)
+    ) {
+        // Search
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("Find or do anything", color = PhysisOutline, fontSize = 14.sp) },
+            shape = RoundedCornerShape(16.dp),
+            leadingIcon = { Icon(Icons.Default.Search, null, tint = PhysisTextDim) },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = PhysisSurface,
+                unfocusedContainerColor = PhysisSurface,
+                focusedBorderColor = PhysisViolet,
+                unfocusedBorderColor = PhysisOutline,
+                focusedTextColor = PhysisText,
+                unfocusedTextColor = PhysisText
+            ),
+            singleLine = true
+        )
+        Spacer(Modifier.height(12.dp))
+
+        // Context card
+        val obs by vm.observations.collectAsState(initial = emptyList())
+        if (obs.isNotEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = PhysisSurface),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Lightbulb, null, tint = PhysisGold, modifier = Modifier.size(20.dp))
+                    Text(obs.first().content.take(60), color = PhysisText, fontSize = 13.sp, maxLines = 2)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+
+        // App grid
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(4),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            items(filtered) { info ->
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .clickable {
+                            val launch = pm.getLaunchIntentForPackage(info.packageName)
+                            if (launch != null) context.startActivity(launch)
+                        }
+                        .padding(4.dp)
+                ) {
+                    Image(
+                        bitmap = info.loadIcon(pm).toBitmap().asImageBitmap(),
+                        contentDescription = info.loadLabel(pm).toString(),
+                        modifier = Modifier.size(48.dp)
+                    )
+                    Text(
+                        info.loadLabel(pm).toString(),
+                        color = PhysisTextDim,
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
         }
     }
 }
