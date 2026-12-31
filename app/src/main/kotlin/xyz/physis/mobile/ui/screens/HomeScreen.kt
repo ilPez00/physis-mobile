@@ -24,6 +24,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import xyz.physis.mobile.MainViewModel
+import xyz.physis.mobile.engine.PhysisEngine
 import xyz.physis.mobile.model.ConnectionStatus
 import xyz.physis.mobile.ui.theme.*
 
@@ -67,6 +68,11 @@ fun HomeScreen(vm: MainViewModel) {
                     text = currentTimeLabel(),
                     color = PhysisTextDim,
                     fontSize = 12.sp
+                )
+                Text(
+                    text = "Engine: " + xyz.physis.mobile.engine.PhysisEngine.version(),
+                    color = PhysisVioletDim,
+                    fontSize = 10.sp
                 )
             }
             ConnectionIndicator(connectionStatus)
