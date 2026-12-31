@@ -1,0 +1,51 @@
+[
+  {
+    "id": "memory.observe",
+    "source": "physis-mobile (local)",
+    "availability": "LOCAL",
+    "mobileSurface": "Memory",
+    "offline": true
+  },
+  {
+    "id": "memory.search",
+    "source": "physis-mobile (local)",
+    "availability": "LOCAL",
+    "mobileSurface": "Memory",
+    "offline": true
+  },
+  {
+    "id": "field.navigate",
+    "source": "physis-mobile (local)",
+    "availability": "LOCAL",
+    "mobileSurface": "Field",
+    "offline": true
+  },
+  {
+    "id": "world.query",
+    "source": "physis-service (remote)",
+    "availability": "REMOTE",
+    "mobileSurface": "Field",
+    "offline": false
+  },
+  {
+    "id": "machines.list",
+    "source": "physis-service (remote)",
+    "availability": "REMOTE",
+    "mobileSurface": "Infrastructure",
+    "offline": false
+  },
+  {
+    "id": "agent.chat",
+    "source": "physis-service/OpenAI-compat (remote)",
+    "availability": "REMOTE",
+    "mobileSurface": "Agents",
+    "offline": false
+  },
+  {
+    "id": "engine.version",
+    "source": "physis-mobile-engine (on-device Rust)",
+    "availability": "LOCAL",
+    "mobileSurface": "Home",
+    "offline": true
+  }
+]
