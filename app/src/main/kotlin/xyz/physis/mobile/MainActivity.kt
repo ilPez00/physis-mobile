@@ -79,6 +79,7 @@ sealed class Screen(val route: String, val label: String, val icon: androidx.com
     object Delta    : Screen("delta",     "Delta",   Icons.Default.ChangeCircle)
     object Lens     : Screen("lens",      "Lens",    Icons.Default.CameraAlt)
     object Atlas    : Screen("atlas",     "Atlas",   Icons.Default.Public)
+    object Inbox    : Screen("inbox",     "Inbox",   Icons.Default.Inbox)
     object Studio   : Screen("studio",    "Studio",  Icons.Default.AutoAwesome)
     object Settings : Screen("settings",  "Settings",Icons.Default.Settings)
     object Inspector: Screen("inspector/{nodeId}", "Inspector", Icons.Default.OpenInFull)
