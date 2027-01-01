@@ -1,6 +1,8 @@
 package xyz.physis.mobile.ui.components
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
@@ -30,13 +32,13 @@ fun CarryTray(vm: MainViewModel) {
                 Text("Carry · ${carried.size}", color = PhysisGold, fontSize = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                 TextButton(onClick = { vm.clearCarry() }) { Text("Clear all", color = PhysisTextDim, fontSize = 11.sp) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                carried.take(6).forEach { item ->
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                items(carried) { item ->
                     InputChip(
                         selected = false,
                         onClick = { vm.uncarry(item) },
                         label = { Text(item.label.take(18), fontSize = 11.sp) },
-                        trailingIcon = { Icon(Icons.Default.Close, contentDescription = "Close", modifier = Modifier.size(14.dp)) }
+                        trailingIcon = { Icon(Icons.Default.Close, contentDescription = "Remove", modifier = Modifier.size(14.dp)) }
                     )
                 }
             }
