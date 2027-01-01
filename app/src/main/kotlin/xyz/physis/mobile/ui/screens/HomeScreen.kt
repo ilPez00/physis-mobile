@@ -1,7 +1,15 @@
 package xyz.physis.mobile.ui.screens
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import xyz.physis.mobile.model.VoiceCmd
+import xyz.physis.mobile.model.VoiceRouter
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -433,6 +441,49 @@ private fun SimpleBigButton(
 fun EverydayHome(vm: MainViewModel, open: (Screen) -> Unit) {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
+    var lastHeard by remember { mutableStateOf("") }
+    val byRoute = mapOf(
+        "home" to Screen.Home, "field" to Screen.Field, "world" to Screen.World,
+        "memory" to Screen.Memory, "agents" to Screen.Agents, "delta" to Screen.Delta,
+        "lens" to Screen.Lens, "atlas" to Screen.Atlas, "studio" to Screen.Studio,
+        "inbox" to Screen.Inbox, "settings" to Screen.Settings,
+    )
+    val modeScreen = mapOf(
+        "scholar" to Screen.Lens, "study" to Screen.Lens, "secretary" to Screen.Inbox,
+        "companion" to Screen.Memory, "walk" to Screen.Atlas, "work" to Screen.Field,
+        "train" to Screen.Memory, "lift" to Screen.Memory, "talk" to Screen.Inbox,
+        "notes" to Screen.Inbox, "scout" to Screen.Field, "recon" to Screen.Field,
+    )
+    fun handleVoice(text: String) {
+        when (val cmd = VoiceRouter.route(text, lastHeard)) {
+            is VoiceCmd.Capture -> { vm.captureLocal(cmd.text, "voice"); open(Screen.Inbox) }
+            is VoiceCmd.Open -> byRoute[cmd.route]?.let(open)
+            is VoiceCmd.SwitchMode -> modeScreen[cmd.mode]?.let(open)
+            is VoiceCmd.Launch -> vm.dispatchIntent("launch ${cmd.app}")
+            is VoiceCmd.Fallback -> vm.dispatchIntent(cmd.text)
+            VoiceCmd.Ignore -> Unit
+        }
+    }
+    val voiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (!spoken.isNullOrBlank()) { handleVoice(spoken); lastHeard = spoken }
+    }
+    fun launchVoice() {
+        voiceLauncher.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak…")
+        })
+    }
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) launchVoice()
+    }
+    fun startVoice() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            launchVoice()
+        } else {
+            permLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
     val pm = context.packageManager
     val apps = remember {
         val intent = Intent(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) }
@@ -476,7 +527,7 @@ fun EverydayHome(vm: MainViewModel, open: (Screen) -> Unit) {
             vm.captureLocal(query, "type")
             query = ""
             open(Screen.Inbox)
-        }, open = open)
+        }, open = open, onVoice = { startVoice() })
 
         // Intention stack card
         val intentions by vm.intentions.collectAsState()
