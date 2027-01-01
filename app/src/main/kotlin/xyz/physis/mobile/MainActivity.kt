@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -87,6 +88,9 @@ sealed class Screen(val route: String, val label: String, val icon: androidx.com
 fun PhysisApp(vm: MainViewModel) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
+    BackHandler(enabled = navController.previousBackStackEntry != null) {
+        navController.popBackStack()
+    }
     val currentDestination = navBackStackEntry?.destination
     val uiProfile by vm.uiProfile.collectAsState()
     val onboarded by vm.onboardedFlow.collectAsState(initial = false)
