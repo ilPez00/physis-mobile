@@ -353,6 +353,13 @@ fun FieldScreen(vm: MainViewModel) {
                             vm.newConversation(agent)
                             vm.sendMessage("Research: ${node.label}", agent)
                         }
+                        is ContextAction.MakeShortcut -> {
+                            vm.pinShortcut(node.label, node.id)
+                        }
+                        is ContextAction.WhatsMissing -> {
+                            val unprocessed = vm.observations.value.count { it.kind == "observation" }
+                            vm.emitFeedback("Whats missing: " + unprocessed + " unprocessed, " + vm.carried.value.size + " carried")
+                        }
                         is ContextAction.ForkWorld   -> {
                             vm.saveObservation(
                                 "Hypothesis forked from: ${node.label}",

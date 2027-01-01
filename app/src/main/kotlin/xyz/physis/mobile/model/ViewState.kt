@@ -80,6 +80,7 @@ sealed class ContextAction {
     object ViewEvidence : ContextAction()
     object ForkWorld : ContextAction()
     object MakeShortcut : ContextAction()
+    object WhatsMissing : ContextAction()
     object Carry : ContextAction()
     object CopyText : ContextAction()
 }

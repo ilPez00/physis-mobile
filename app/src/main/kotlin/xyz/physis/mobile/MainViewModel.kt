@@ -390,6 +390,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun emitFeedback(msg: String) { viewModelScope.launch { _feedback.emit(msg) } }
+
     fun deleteObservationById(id: String) {
         viewModelScope.launch {
             val obs = obsDao.getAll().find { it.id == id } ?: return@launch
