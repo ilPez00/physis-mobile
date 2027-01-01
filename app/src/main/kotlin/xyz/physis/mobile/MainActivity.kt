@@ -113,7 +113,7 @@ fun PhysisApp(vm: MainViewModel) {
         xyz.physis.mobile.model.UiProfile.EVERYDAY ->
             listOf(Screen.Home, Screen.Memory, Screen.Agents, Screen.Settings)
         else -> // EXPERT
-            listOf(Screen.Home, Screen.Field, Screen.World, Screen.Memory, Screen.Agents, Screen.Delta, Screen.Lens, Screen.Atlas, Screen.Studio, Screen.Settings)
+            listOf(Screen.Home, Screen.Field, Screen.World, Screen.Memory, Screen.Agents, Screen.Delta, Screen.Lens, Screen.Atlas, Screen.Studio, Screen.Inbox, Screen.Settings)
     }
 
     Scaffold(
@@ -163,6 +163,7 @@ fun PhysisApp(vm: MainViewModel) {
             composable(Screen.Delta.route)    { DeltaScreen(vm) }
             composable(Screen.Lens.route)     { LensScreen(vm) }
             composable(Screen.Atlas.route)    { AtlasScreen(vm) }
+            composable(Screen.Inbox.route)    { InboxScreen(vm) }
             composable(Screen.Studio.route)   { StudioScreen(vm) }
             composable(Screen.Settings.route) { SettingsScreen(vm) }
             composable(
