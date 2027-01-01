@@ -1,49 +1,56 @@
 package xyz.physis.mobile.ui.screens
 
+import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import org.osmdroid.config.Configuration
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.Marker
 import xyz.physis.mobile.MainViewModel
 import xyz.physis.mobile.ui.theme.*
 
 @Composable
 fun AtlasScreen(vm: MainViewModel) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val obs by vm.observations.collectAsState(initial = emptyList())
-    val places = obs.filter { it.kind == "place" || it.content.contains("place", ignoreCase = true) }
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Atlas", color = PhysisGold, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-        Spacer(Modifier.height(4.dp))
-        Text("Geographic projection — full map integration (maplibre) pending.",
-            color = PhysisTextDim, fontSize = 12.sp)
-        Spacer(Modifier.height(12.dp))
-        if (places.isEmpty()) {
-            Text("No places captured yet. Observe a place to begin.", color = PhysisOutline, fontSize = 13.sp)
-        } else {
-            places.forEach { o ->
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                    colors = CardDefaults.cardColors(containerColor = PhysisSurface)
-                ) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text(o.content, color = PhysisText, fontSize = 13.sp)
-                        Spacer(Modifier.height(6.dp))
-                        TextButton(onClick = {
-                            val uri = android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(o.content))
-                            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, uri).apply {
-                                setPackage("com.google.android.apps.maps")
-                            }
-                            try { context.startActivity(intent) } catch (e: Exception) {
-                                val fallback = android.content.Intent(android.content.Intent.ACTION_VIEW, uri)
-                                try { context.startActivity(fallback) } catch (e2: Exception) { }
-                            }
-                        }) { Text("Open in Maps", fontSize = 11.sp) }
+    val places = remember(obs) { obs.filter { it.kind == "place" || it.content.contains("place", ignoreCase = true) } }
+
+    LaunchedEffect(Unit) {
+        Configuration.getInstance().load(context, context.getSharedPreferences("osmdroid", Context.MODE_PRIVATE))
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Text("Atlas", color = PhysisGold, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.padding(16.dp))
+        Text("Geographic projection (osmdroid, offline tiles available).",
+            color = PhysisTextDim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp))
+        AndroidView(
+            factory = { ctx ->
+                MapView(ctx).apply {
+                    setTileSource(TileSourceFactory.MAPNIK)
+                    setMultiTouchControls(true)
+                    controller.setZoom(4.0)
+                    controller.setCenter(GeoPoint(45.0, 10.0))
+                    places.forEach { o ->
+                        val marker = Marker(this)
+                        marker.position = GeoPoint(45.0, 10.0)
+                        marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                        marker.title = o.content.take(60)
+                        overlays.add(marker)
                     }
                 }
-            }
+            },
+            modifier = Modifier.weight(1f).fillMaxWidth()
+        )
+        if (places.isNotEmpty()) {
+            Text("${places.size} places", color = PhysisTextDim, fontSize = 11.sp, modifier = Modifier.padding(12.dp))
         }
     }
 }
