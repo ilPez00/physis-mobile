@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.work.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import xyz.physis.mobile.data.api.PhysisClient
@@ -17,6 +18,7 @@ import xyz.physis.mobile.model.CarriedObject
 import xyz.physis.mobile.model.CarryKind
 import xyz.physis.mobile.model.Alias
 import xyz.physis.mobile.model.Intention
+import xyz.physis.mobile.model.SavedView
 import xyz.physis.mobile.engine.PhysisEngine
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -62,6 +64,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _intentions = MutableStateFlow<List<Intention>>(emptyList())
     val intentions: StateFlow<List<Intention>> = _intentions.asStateFlow()
 
+    private val _savedViews = MutableStateFlow<List<SavedView>>(emptyList())
+    val savedViews: StateFlow<List<SavedView>> = _savedViews.asStateFlow()
+
     // ── Agents ────────────────────────────────────────────────────────────
     private val _conversations = MutableStateFlow<List<Conversation>>(emptyList())
     val conversations: StateFlow<List<Conversation>> = _conversations.asStateFlow()
@@ -83,7 +88,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val feedback: SharedFlow<String> = _feedback.asSharedFlow()
 
     init {
+        enqueueSync()
         loadCarry()
+        loadIntentions()
+        loadSavedViews()
         loadAliases()
         viewModelScope.launch { prefs.profileFlow.collect { p -> _uiProfile.value = xyz.physis.mobile.model.UiProfile.valueOf(p) } }
         loadObservations()
@@ -112,7 +120,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 loadObservations()
             }
             _isSaving.value = false
+            enqueueSync()
         }
+    }
+
+    fun enqueueSync() {
+        val req = OneTimeWorkRequestBuilder<xyz.physis.mobile.data.sync.SyncWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, java.util.concurrent.TimeUnit.SECONDS)
+            .build()
+        WorkManager.getInstance(appCtx).enqueueUniqueWork("physis-sync", ExistingWorkPolicy.KEEP, req)
     }
 
     fun deleteObservation(obs: Observation) {
@@ -310,6 +327,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun loadCarry() {
         viewModelScope.launch { _carried.value = carryDao.getAll() }
     }
+    private fun loadIntentions() {
+        viewModelScope.launch { _intentions.value = db.intentionDao().getAll() }
+    }
+    private fun loadSavedViews() {
+        viewModelScope.launch { _savedViews.value = db.savedViewDao().getAll() }
+    }
+    fun saveView(title: String, query: String) {
+        viewModelScope.launch {
+            db.savedViewDao().insert(SavedView(title = title, query = query))
+            loadSavedViews()
+            _feedback.emit("Saved view: $title")
+        }
+    }
+    fun deleteSavedView(id: String) {
+        viewModelScope.launch { db.savedViewDao().delete(id); loadSavedViews() }
+    }
     private fun loadAliases() {
         viewModelScope.launch { _aliases.value = aliasDao.getAll() }
     }
@@ -332,9 +365,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun pauseIntention(title: String) {
-        val ids = _carried.value.map { it.id }
-        _intentions.value = _intentions.value + Intention(title = title, collectedIds = ids)
-        viewModelScope.launch { _feedback.emit("Paused: $title") }
+        val ids = _carried.value.map { it.id }.joinToString(",")
+        val newIntent = Intention(title = title, collectedIds = ids)
+        _intentions.value = _intentions.value + newIntent
+        viewModelScope.launch { db.intentionDao().insert(newIntent); _feedback.emit("Paused: $title") }
     }
     fun resumeIntention(id: String) {
         val intent = _intentions.value.find { it.id == id } ?: return

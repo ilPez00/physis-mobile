@@ -24,9 +24,10 @@ data class Alias(
     val createdAt: Long = System.currentTimeMillis()
 )
 
+@Entity(tableName = "intentions")
 data class Intention(
-    val id: String = java.util.UUID.randomUUID().toString(),
+    @PrimaryKey val id: String = java.util.UUID.randomUUID().toString(),
     val title: String,
-    val collectedIds: List<String> = emptyList(),
+    val collectedIds: String = "",   // comma-joined ids
     val pausedAt: Long = System.currentTimeMillis()
 )
