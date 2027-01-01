@@ -78,10 +78,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _connectionStatus = MutableStateFlow<ConnectionStatus>(ConnectionStatus.Unknown)
     val connectionStatus: StateFlow<ConnectionStatus> = _connectionStatus.asStateFlow()
 
-    // ── Share target ──────────────────────────────────────────────────────
-    private val _pendingShareText = MutableStateFlow("")
-    val pendingShareText: StateFlow<String> = _pendingShareText.asStateFlow()
-
     // ── Toasts / feedback ─────────────────────────────────────────────────
     private val _feedback = MutableSharedFlow<String>()
     val feedback: SharedFlow<String> = _feedback.asSharedFlow()
@@ -134,13 +130,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun handleSharedText(text: String) {
-        _pendingShareText.value = text
+    fun captureLocal(text: String, source: String) {
+        if (text.isBlank()) return
         viewModelScope.launch {
-            saveObservation(text, source = "share")
-            carryText(text, provenance = "share")
-            _feedback.emit("Captured: ${text.take(60)}")
-            _pendingShareText.value = ""
+            obsDao.insert(Observation(content = text, kind = "observation", source = source))
+            loadObservations()
+            _feedback.emit("Saved to local inbox")
+        }
+    }
+
+    fun handleSharedText(text: String) = captureLocal(text, "share")
+
+    fun keepCapture(obs: Observation) {
+        viewModelScope.launch {
+            obsDao.keepCapture(obs.id)
+            loadObservations()
         }
     }
 

@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        handleIncomingIntent(intent)
+        if (savedInstanceState == null) handleIncomingIntent(intent)
 
         // Collect feedback toasts
         lifecycleScope.launch {
@@ -156,7 +156,7 @@ fun PhysisApp(vm: MainViewModel) {
             startDestination = Screen.Home.route,
             modifier = Modifier.weight(1f)
         ) {
-            composable(Screen.Home.route)     { HomeScreen(vm) }
+            composable(Screen.Home.route)     { HomeScreen(vm) { navController.navigate(it.route) } }
             composable(Screen.Field.route)    { FieldScreen(vm) }
             composable(Screen.World.route)    { WorldScreen(vm, navController) }
             composable(Screen.Memory.route)   { MemoryScreen(vm) }
