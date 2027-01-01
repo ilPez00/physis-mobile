@@ -177,7 +177,7 @@ fun FieldScreen(vm: MainViewModel) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Default.History, null, tint = PhysisTextDim, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Default.History, contentDescription = "History", tint = PhysisTextDim, modifier = Modifier.size(14.dp))
                     val sliderPos = when (val t = viewState.time) {
                         is TemporalScope.Present -> 1f
                         is TemporalScope.At -> {
@@ -385,7 +385,7 @@ private fun FieldHeader(
                             onClick = onZoomOut,
                             modifier = Modifier.size(32.dp)
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = PhysisTextDim, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = PhysisTextDim, modifier = Modifier.size(18.dp))
                         }
                         Text(
                             focusedNode?.label?.take(28)?.let { if (focusedNode.label.length > 28) "$it…" else it } ?: "Entity",
@@ -604,7 +604,7 @@ private fun FieldNodeCard(
                     }
                 }
             }
-            Icon(Icons.Default.ChevronRight, null, tint = PhysisOutline, modifier = Modifier.size(16.dp))
+            Icon(Icons.Default.ChevronRight, contentDescription = "Open", tint = PhysisOutline, modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -765,7 +765,7 @@ private fun EntityProjection(
                             border = BorderStroke(1.dp, PhysisVioletDim),
                             shape = RoundedCornerShape(8.dp)
                         ) {
-                            Icon(Icons.Default.Verified, null, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Default.Verified, contentDescription = "Evidence", modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("Evidence", fontSize = 12.sp)
                         }
@@ -776,7 +776,7 @@ private fun EntityProjection(
                             border = BorderStroke(1.dp, PhysisOutline),
                             shape = RoundedCornerShape(8.dp)
                         ) {
-                            Icon(Icons.Default.SmartToy, null, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Default.SmartToy, contentDescription = "Agents", modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("Delegate", fontSize = 12.sp)
                         }
@@ -1118,7 +1118,7 @@ private fun FieldInputBar(
                     disabledContainerColor = PhysisOutline
                 )
             ) {
-                Icon(Icons.Default.AutoAwesome, null)
+                Icon(Icons.Default.AutoAwesome, contentDescription = "Studio")
             }
         }
     }
@@ -1133,7 +1133,7 @@ private fun FieldEmptyState() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(Icons.Default.Hub, null, tint = PhysisOutline, modifier = Modifier.size(56.dp))
+            Icon(Icons.Default.Hub, contentDescription = "Field", tint = PhysisOutline, modifier = Modifier.size(56.dp))
             Text("The Field is empty", color = PhysisTextDim, fontSize = 16.sp)
             Text(
                 "Observe something to begin building your world model.",

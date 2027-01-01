@@ -106,7 +106,7 @@ fun InspectorScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = PhysisText)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = PhysisText)
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Row(
@@ -137,7 +137,7 @@ fun InspectorScreen(
                     )
                 }
                 IconButton(onClick = { contextMenuTarget = node }) {
-                    Icon(Icons.Default.MoreVert, null, tint = PhysisTextDim)
+                    Icon(Icons.Default.MoreVert, contentDescription = "More", tint = PhysisTextDim)
                 }
             }
 
@@ -315,7 +315,7 @@ private fun RelationsTab(
                             )
                             relationTarget = ""
                         }) {
-                            Icon(Icons.Default.Add, null, tint = PhysisGold)
+                            Icon(Icons.Default.Add, contentDescription = "Add", tint = PhysisGold)
                         }
                     }
                 }

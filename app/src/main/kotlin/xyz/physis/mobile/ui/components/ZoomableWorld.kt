@@ -124,7 +124,7 @@ private fun OverviewLevel(
         if (entities.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.Hub, null, tint = PhysisOutline, modifier = Modifier.size(48.dp))
+                    Icon(Icons.Default.Hub, contentDescription = "Field", tint = PhysisOutline, modifier = Modifier.size(48.dp))
                     Spacer(Modifier.height(12.dp))
                     Text("No remote entities", color = PhysisTextDim, fontSize = 15.sp)
                     Text("Connect to a Physis endpoint to load the world model",
@@ -295,7 +295,7 @@ private fun EntityLevel(
                         border = BorderStroke(1.dp, PhysisVioletDim),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
-                        Icon(Icons.Default.Verified, null, modifier = Modifier.size(14.dp))
+                        Icon(Icons.Default.Verified, contentDescription = "Evidence", modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("Evidence", fontSize = 12.sp)
                     }
@@ -305,7 +305,7 @@ private fun EntityLevel(
                         border = BorderStroke(1.dp, PhysisOutline),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
-                        Icon(Icons.Default.AccountTree, null, modifier = Modifier.size(14.dp))
+                        Icon(Icons.Default.AccountTree, contentDescription = "World", modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("Relate", fontSize = 12.sp)
                     }
@@ -315,7 +315,7 @@ private fun EntityLevel(
                         border = BorderStroke(1.dp, PhysisOutline),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
-                        Icon(Icons.Default.SmartToy, null, modifier = Modifier.size(14.dp))
+                        Icon(Icons.Default.SmartToy, contentDescription = "Agents", modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("Delegate", fontSize = 12.sp)
                     }
@@ -348,7 +348,7 @@ private fun EntityLevel(
                         ) {
                             Box(Modifier.size(6.dp).background(kindColor(related.kind ?: "fact"), RoundedCornerShape(3.dp)))
                             Text(related.content, color = PhysisText, fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 1)
-                            Icon(Icons.Default.ChevronRight, null, tint = PhysisOutline, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Default.ChevronRight, contentDescription = "Open", tint = PhysisOutline, modifier = Modifier.size(14.dp))
                         }
                     }
                 }

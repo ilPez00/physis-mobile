@@ -425,7 +425,7 @@ private fun SimpleBigButton(
         border = BorderStroke(1.dp, PhysisOutline)
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Icon(icon, null, tint = PhysisViolet, modifier = Modifier.size(40.dp))
+            Icon(icon, contentDescription = label, tint = PhysisViolet, modifier = Modifier.size(40.dp))
             Spacer(Modifier.height(8.dp))
             Text(label, fontSize = 18.sp, fontWeight = FontWeight.Medium)
         }
@@ -465,7 +465,7 @@ fun EverydayHome(vm: MainViewModel) {
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text("Find or do anything", color = PhysisOutline, fontSize = 14.sp) },
             shape = RoundedCornerShape(16.dp),
-            leadingIcon = { Icon(Icons.Default.Search, null, tint = PhysisTextDim) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search", tint = PhysisTextDim) },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = PhysisSurface,
                 unfocusedContainerColor = PhysisSurface,
@@ -507,7 +507,7 @@ fun EverydayHome(vm: MainViewModel) {
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Lightbulb, null, tint = PhysisGold, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.Lightbulb, contentDescription = "Insight", tint = PhysisGold, modifier = Modifier.size(20.dp))
                     Text(obs.first().content.take(60), color = PhysisText, fontSize = 13.sp, maxLines = 2)
                 }
             }

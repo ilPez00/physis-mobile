@@ -75,7 +75,7 @@ fun DeltaScreen(vm: MainViewModel) {
                 )
             }
             IconButton(onClick = { vm.markDeltaChecked() }) {
-                Icon(Icons.Default.Refresh, null, tint = PhysisTextDim)
+                Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = PhysisTextDim)
             }
         }
 

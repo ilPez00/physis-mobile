@@ -73,7 +73,7 @@ fun MemoryScreen(vm: MainViewModel) {
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
                 placeholder = { Text("Search observations…", color = PhysisTextDim) },
-                leadingIcon = { Icon(Icons.Default.Search, null, tint = PhysisTextDim) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search", tint = PhysisTextDim) },
                 trailingIcon = {
                     if (searchQuery.isNotBlank()) {
                         IconButton(onClick = { searchQuery = "" }) {

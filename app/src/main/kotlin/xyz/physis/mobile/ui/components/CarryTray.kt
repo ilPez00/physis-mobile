@@ -36,7 +36,7 @@ fun CarryTray(vm: MainViewModel) {
                         selected = false,
                         onClick = { vm.uncarry(item) },
                         label = { Text(item.label.take(18), fontSize = 11.sp) },
-                        trailingIcon = { Icon(Icons.Default.Close, null, modifier = Modifier.size(14.dp)) }
+                        trailingIcon = { Icon(Icons.Default.Close, contentDescription = "Close", modifier = Modifier.size(14.dp)) }
                     )
                 }
             }

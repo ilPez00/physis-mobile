@@ -377,7 +377,7 @@ private fun SimpleFind(observations: List<Observation>, onBack: () -> Unit) {
                 .semantics { contentDescription = "Search your saved items" },
             placeholder = { Text("What are you looking for?", fontSize = 18.sp, color = PhysisTextDim) },
             textStyle = androidx.compose.ui.text.TextStyle(fontSize = 20.sp, color = PhysisText),
-            leadingIcon = { Icon(Icons.Default.Search, null, tint = PhysisTextDim, modifier = Modifier.size(28.dp)) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search", tint = PhysisTextDim, modifier = Modifier.size(28.dp)) },
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = PhysisViolet,
@@ -477,7 +477,7 @@ private fun SimpleReminders(
                     .semantics { contentDescription = "Save reminder" },
                 colors = IconButtonDefaults.filledIconButtonColors(containerColor = PhysisGold)
             ) {
-                Icon(Icons.Default.Add, null, tint = PhysisNearBlack, modifier = Modifier.size(28.dp))
+                Icon(Icons.Default.Add, contentDescription = "Add", tint = PhysisNearBlack, modifier = Modifier.size(28.dp))
             }
         }
 
@@ -592,7 +592,7 @@ private fun SimpleTopBar(title: String, onBack: () -> Unit) {
                 .size(56.dp)
                 .semantics { contentDescription = "Go back" }
         ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = PhysisText, modifier = Modifier.size(28.dp))
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = PhysisText, modifier = Modifier.size(28.dp))
         }
         Text(title, color = PhysisText, fontSize = 22.sp, fontWeight = FontWeight.Medium)
     }
