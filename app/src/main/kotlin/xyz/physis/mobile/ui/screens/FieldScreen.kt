@@ -216,10 +216,34 @@ fun FieldScreen(vm: MainViewModel) {
             }
 
             // ── Field canvas ──────────────────────────────────────────────
+            var accumulatedScale by remember { mutableStateOf(1f) }
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .pointerInput(Unit) {
+                        detectTransformGestures { _, _, zoom, _ ->
+                            accumulatedScale *= zoom
+                            when {
+                                accumulatedScale >= 1.5f -> {
+                                    viewState = when (viewState.zoom) {
+                                        ZoomLevel.OVERVIEW -> viewState
+                                        ZoomLevel.ENTITY -> viewState.copy(zoom = ZoomLevel.OVERVIEW, focus = null)
+                                        ZoomLevel.EVIDENCE -> viewState.copy(zoom = ZoomLevel.ENTITY)
+                                    }
+                                    accumulatedScale = 1f
+                                }
+                                accumulatedScale <= 0.6f -> {
+                                    viewState = when (viewState.zoom) {
+                                        ZoomLevel.OVERVIEW -> viewState
+                                        ZoomLevel.ENTITY -> viewState.copy(zoom = ZoomLevel.EVIDENCE)
+                                        ZoomLevel.EVIDENCE -> viewState
+                                    }
+                                    accumulatedScale = 1f
+                                }
+                            }
+                        }
+                    }
             ) {
                 AnimatedContent(
                     targetState = viewState.zoom to activeLens,
