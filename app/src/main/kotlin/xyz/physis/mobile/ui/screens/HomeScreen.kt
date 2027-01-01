@@ -519,6 +519,9 @@ fun EverydayHome(vm: MainViewModel, open: (Screen) -> Unit) {
             Spacer(Modifier.height(12.dp))
         }
 
+        // HUD ribbon
+        xyz.physis.mobile.ui.components.HudRibbon(vm)
+
         // App grid
         LazyVerticalGrid(
             columns = GridCells.Fixed(4),
