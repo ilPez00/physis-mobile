@@ -472,16 +472,11 @@ fun EverydayHome(vm: MainViewModel, open: (Screen) -> Unit) {
         )
         Spacer(Modifier.height(12.dp))
 
-        Row(Modifier.horizontalScroll(rememberScrollState())) {
-            TextButton(enabled = query.isNotBlank(), onClick = {
-                vm.captureLocal(query, "type")
-                query = ""
-                open(Screen.Inbox)
-            }) { Text("Save text") }
-            TextButton(onClick = { open(Screen.Lens) }) { Text("Scan text") }
-            TextButton(onClick = { open(Screen.Inbox) }) { Text("Inbox") }
-            TextButton(onClick = { open(Screen.Memory) }) { Text("Recall") }
-        }
+        xyz.physis.mobile.ui.components.HudRibbon(query.isNotBlank(), save = {
+            vm.captureLocal(query, "type")
+            query = ""
+            open(Screen.Inbox)
+        }, open = open)
 
         // Intention stack card
         val intentions by vm.intentions.collectAsState()
@@ -518,9 +513,6 @@ fun EverydayHome(vm: MainViewModel, open: (Screen) -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
         }
-
-        // HUD ribbon
-        xyz.physis.mobile.ui.components.HudRibbon(vm)
 
         // App grid
         LazyVerticalGrid(
