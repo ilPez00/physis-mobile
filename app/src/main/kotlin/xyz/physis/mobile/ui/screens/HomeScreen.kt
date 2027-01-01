@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import xyz.physis.mobile.MainViewModel
+import xyz.physis.mobile.Screen
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -37,12 +38,11 @@ import xyz.physis.mobile.model.UiProfile
 import xyz.physis.mobile.ui.theme.*
 
 @Composable
-fun HomeScreen(vm: MainViewModel) {
+fun HomeScreen(vm: MainViewModel, open: (Screen) -> Unit) {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     val observations by vm.observations.collectAsState(initial = emptyList())
     val connectionStatus by vm.connectionStatus.collectAsState()
-    val pendingShare by vm.pendingShareText.collectAsState()
     val profile by vm.uiProfile.collectAsState()
 
     if (profile == UiProfile.SIMPLE) {
@@ -50,14 +50,8 @@ fun HomeScreen(vm: MainViewModel) {
         return
     }
     if (profile == UiProfile.EVERYDAY) {
-        EverydayHome(vm)
+        EverydayHome(vm, open)
         return
-    }
-
-    LaunchedEffect(pendingShare) {
-        if (pendingShare.isNotBlank()) {
-            query = pendingShare
-        }
     }
 
     Column(
@@ -436,7 +430,7 @@ private fun SimpleBigButton(
 // ── Everyday Home (modern launcher-ish) ───────────────────────────────────────
 
 @Composable
-fun EverydayHome(vm: MainViewModel) {
+fun EverydayHome(vm: MainViewModel, open: (Screen) -> Unit) {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     val pm = context.packageManager
@@ -477,6 +471,17 @@ fun EverydayHome(vm: MainViewModel) {
             singleLine = true
         )
         Spacer(Modifier.height(12.dp))
+
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
+            TextButton(enabled = query.isNotBlank(), onClick = {
+                vm.captureLocal(query, "type")
+                query = ""
+                open(Screen.Inbox)
+            }) { Text("Save text") }
+            TextButton(onClick = { open(Screen.Lens) }) { Text("Scan text") }
+            TextButton(onClick = { open(Screen.Inbox) }) { Text("Inbox") }
+            TextButton(onClick = { open(Screen.Memory) }) { Text("Recall") }
+        }
 
         // Intention stack card
         val intentions by vm.intentions.collectAsState()

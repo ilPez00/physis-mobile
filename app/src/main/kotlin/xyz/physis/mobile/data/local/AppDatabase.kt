@@ -22,6 +22,9 @@ interface ObservationDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(observation: Observation)
 
+    @Query("UPDATE observations SET kind = 'note' WHERE id = :id AND kind = 'observation' AND workspace = 'user'")
+    suspend fun keepCapture(id: String)
+
     @Delete
     suspend fun delete(observation: Observation)
 

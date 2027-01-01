@@ -2,7 +2,8 @@
 
 | Source | License | Candidate use | Status |
 |---|---|---|---|
-| Kvaesitso | Apache 2.0 | App search, launcher patterns | Evaluate |
+| Kvaesitso | GPL-3.0 app; check individual SDK modules separately | App search, launcher patterns | UX reference only |
+| HeliBoard | GPL-3.0 | Keyboard interactions | UX reference only |
 | KISS launcher | GPL-3 | Search UX (reference only; license incompatible) | Reference only |
 | Niagara Launcher | Proprietary | Visual patterns | Reference only |
 | Android Now in Android | Apache 2.0 | Architecture, Compose, testing | Adopt patterns |
