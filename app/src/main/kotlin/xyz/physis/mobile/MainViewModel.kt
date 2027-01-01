@@ -348,6 +348,40 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun resolveAlias(name: String): Alias? = _aliases.value.firstOrNull { it.alias.equals(name, ignoreCase = true) }
 
+    fun pinShortcut(title: String, targetId: String) {
+        viewModelScope.launch {
+            val shortcutManager = appCtx.getSystemService(android.content.pm.ShortcutManager::class.java) ?: return@launch
+            if (!shortcutManager.isRequestPinShortcutSupported) {
+                _feedback.emit("Pinning not supported on this device")
+                return@launch
+            }
+            val intent = android.content.Intent(appCtx, MainActivity::class.java).apply {
+                action = android.content.Intent.ACTION_VIEW
+                putExtra("shortcut_target", targetId)
+                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val pinIntent = shortcutManager.createShortcutResultIntent(
+                android.content.pm.ShortcutInfo.Builder(appCtx, "sc_$targetId")
+                    .setShortLabel(title.take(12))
+                    .setLongLabel(title)
+                    .setIcon(android.graphics.drawable.Icon.createWithResource(appCtx, R.mipmap.ic_launcher))
+                    .setIntent(intent)
+                    .build()
+            )
+            // Use requestPinShortcut with callback
+            shortcutManager.requestPinShortcut(
+                android.content.pm.ShortcutInfo.Builder(appCtx, "sc_$targetId")
+                    .setShortLabel(title.take(12))
+                    .setLongLabel(title)
+                    .setIcon(android.graphics.drawable.Icon.createWithResource(appCtx, R.mipmap.ic_launcher))
+                    .setIntent(intent)
+                    .build(),
+                null
+            )
+            _feedback.emit("Shortcut requested: $title")
+        }
+    }
+
     // ── Entity operations ─────────────────────────────────────────────────
 
     fun syncEngine() {

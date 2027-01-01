@@ -148,6 +148,7 @@ private fun buildContextActions(objectKind: String): List<ContextActionDef> = bu
     add(ContextActionDef("Carry", Icons.Default.CollectionsBookmark, ContextAction.Carry))
     add(ContextActionDef("Delegate to agent", Icons.Default.SmartToy, ContextAction.Delegate()))
     add(ContextActionDef("Pin", Icons.Default.PushPin, ContextAction.Pin))
+    add(ContextActionDef("Make shortcut", Icons.Default.AddBox, ContextAction.MakeShortcut))
     add(ContextActionDef("Copy text", Icons.Default.ContentCopy, ContextAction.CopyText))
     add(ContextActionDef("Share", Icons.Default.Share, ContextAction.Share))
     if (objectKind == "hypothesis") {
