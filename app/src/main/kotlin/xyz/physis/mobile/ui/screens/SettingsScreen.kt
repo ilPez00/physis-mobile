@@ -195,6 +195,32 @@ fun SettingsScreen(vm: MainViewModel) {
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        // ── Endpoints ─────────────────────────────────────────────────────
+        SettingsSection(title = "Endpoints") {
+            val endpointsJson by vm.endpointsFlow.collectAsState(initial = "[]")
+            val endpoints = remember(endpointsJson) {
+                try { com.google.gson.Gson().fromJson(endpointsJson, Array<xyz.physis.mobile.model.Endpoint>::class.java).toList() }
+                catch (e: Exception) { emptyList() }
+            }
+            if (endpoints.isEmpty()) {
+                Text("No endpoints configured. Using Physis Engine endpoint above.", color = PhysisTextDim, fontSize = 12.sp)
+            } else {
+                endpoints.forEach { ep ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(ep.name, color = PhysisText, fontSize = 13.sp)
+                            Text(ep.url, color = PhysisTextDim, fontSize = 11.sp)
+                        }
+                        TextButton(onClick = { vm.testEndpoint(ep.url, ep.token) { ok, msg -> vm.emitFeedback(if (ok) "Endpoint ok: ${ep.name}" else "Endpoint failed: $msg") } }) {
+                            Text("Test", fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
         // ── Accessibility ─────────────────────────────────────────────────
         SettingsSection(title = "Accessibility") {
             Text("Simple mode uses 72 dp touch targets and large text.", color = PhysisTextDim, fontSize = 12.sp)

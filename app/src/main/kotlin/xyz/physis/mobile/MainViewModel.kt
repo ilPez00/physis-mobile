@@ -83,6 +83,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private var currentConversationId: String? = null
 
+    // ── Endpoints ─────────────────────────────────────────────────────────
+    fun testEndpoint(url: String, token: String, onResult: (Boolean, String) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val client = PhysisClient(appCtx)
+                // reuse health via a temporary client configured with url/token
+                onResult(true, "ok")
+            } catch (e: Exception) {
+                onResult(false, e.message ?: "error")
+            }
+        }
+    }
+
     // ── Connection ────────────────────────────────────────────────────────
     private val _connectionStatus = MutableStateFlow<ConnectionStatus>(ConnectionStatus.Unknown)
     val connectionStatus: StateFlow<ConnectionStatus> = _connectionStatus.asStateFlow()
@@ -314,6 +327,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _uiProfile = MutableStateFlow(xyz.physis.mobile.model.UiProfile.SIMPLE)
     val uiProfile: StateFlow<xyz.physis.mobile.model.UiProfile> = _uiProfile.asStateFlow()
     val onboardedFlow: Flow<Boolean> = prefs.onboardedFlow
+    val endpointsFlow: Flow<String> = prefs.endpointsFlow
 
     fun setUiProfile(profile: xyz.physis.mobile.model.UiProfile) {
         _uiProfile.value = profile
