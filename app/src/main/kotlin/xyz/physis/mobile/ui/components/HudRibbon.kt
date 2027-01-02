@@ -11,7 +11,7 @@ import xyz.physis.mobile.Screen
 import xyz.physis.mobile.ui.theme.*
 
 @Composable
-fun HudRibbon(canSave: Boolean, save: () -> Unit, open: (Screen) -> Unit, onVoice: () -> Unit = {}) {
+fun HudRibbon(canSave: Boolean, save: () -> Unit, open: (Screen) -> Unit, onVoice: () -> Unit) {
     Surface(color = PhysisSurface, tonalElevation = 2.dp) {
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp),

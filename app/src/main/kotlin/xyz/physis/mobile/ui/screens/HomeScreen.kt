@@ -441,7 +441,8 @@ private fun SimpleBigButton(
 fun EverydayHome(vm: MainViewModel, open: (Screen) -> Unit) {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
-    var lastHeard by remember { mutableStateOf("") }
+    var speechDraft by remember { mutableStateOf<String?>(null) }
+    var speechNotice by remember { mutableStateOf(false) }
     val byRoute = mapOf(
         "home" to Screen.Home, "field" to Screen.Field, "world" to Screen.World,
         "memory" to Screen.Memory, "agents" to Screen.Agents, "delta" to Screen.Delta,
@@ -454,28 +455,25 @@ fun EverydayHome(vm: MainViewModel, open: (Screen) -> Unit) {
         "train" to Screen.Memory, "lift" to Screen.Memory, "talk" to Screen.Inbox,
         "notes" to Screen.Inbox, "scout" to Screen.Field, "recon" to Screen.Field,
     )
-    fun handleVoice(text: String) {
-        when (val cmd = VoiceRouter.route(text, lastHeard)) {
-            is VoiceCmd.Capture -> { vm.captureLocal(cmd.text, "voice"); open(Screen.Inbox) }
-            is VoiceCmd.Open -> byRoute[cmd.route]?.let(open)
-            is VoiceCmd.SwitchMode -> modeScreen[cmd.mode]?.let(open)
-            is VoiceCmd.Launch -> vm.dispatchIntent("launch ${cmd.app}")
-            is VoiceCmd.Fallback -> vm.dispatchIntent(cmd.text)
-            VoiceCmd.Ignore -> Unit
+    val voiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            speechDraft = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()?.takeIf { it.isNotBlank() }
         }
     }
-    val voiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        if (!spoken.isNullOrBlank()) { handleVoice(spoken); lastHeard = spoken }
-    }
     fun launchVoice() {
-        voiceLauncher.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak…")
-        })
+        try {
+            voiceLauncher.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak a note or navigation command")
+            })
+        } catch (_: android.content.ActivityNotFoundException) {
+            android.widget.Toast.makeText(context, "Speech recognition unavailable. Type instead.", android.widget.Toast.LENGTH_LONG).show()
+        }
     }
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) launchVoice()
+        if (granted) launchVoice() else android.widget.Toast.makeText(context, "Microphone permission denied", android.widget.Toast.LENGTH_SHORT).show()
     }
     fun startVoice() {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
@@ -494,6 +492,44 @@ fun EverydayHome(vm: MainViewModel, open: (Screen) -> Unit) {
     }
     val filtered = remember(query, apps) {
         if (query.isBlank()) apps else apps.filter { it.loadLabel(pm).toString().contains(query, ignoreCase = true) }
+    }
+
+    if (speechNotice) AlertDialog(
+        onDismissRequest = { speechNotice = false },
+        title = { Text("Use device speech recognition?") },
+        text = { Text("Offline recognition is requested. Your speech provider may still use the network. Review the transcript before saving.") },
+        confirmButton = { TextButton(onClick = { speechNotice = false; startVoice() }) { Text("Speak") } },
+        dismissButton = { TextButton(onClick = { speechNotice = false }) { Text("Cancel") } }
+    )
+    speechDraft?.let { text ->
+        val cmd = VoiceRouter.route(text)
+        val destination = when (cmd) {
+            is VoiceCmd.Open -> byRoute[cmd.route]
+            is VoiceCmd.SwitchMode -> modeScreen[cmd.mode]
+            else -> null
+        }
+        AlertDialog(
+            onDismissRequest = { speechDraft = null },
+            title = { Text("Review transcript") },
+            text = { OutlinedTextField(text, { speechDraft = it }, maxLines = 5) },
+            confirmButton = {
+                TextButton(enabled = text.isNotBlank(), onClick = {
+                    speechDraft = null
+                    when {
+                        destination != null -> open(destination)
+                        cmd is VoiceCmd.Launch -> query = cmd.app
+                        else -> { vm.captureLocal(text, "voice"); open(Screen.Inbox) }
+                    }
+                }) {
+                    Text(when {
+                        destination != null -> "Open ${destination.label}"
+                        cmd is VoiceCmd.Launch -> "Find app"
+                        else -> "Save to local inbox"
+                    })
+                }
+            },
+            dismissButton = { TextButton(onClick = { speechDraft = null }) { Text("Discard") } }
+        )
     }
 
     Column(
@@ -527,7 +563,7 @@ fun EverydayHome(vm: MainViewModel, open: (Screen) -> Unit) {
             vm.captureLocal(query, "type")
             query = ""
             open(Screen.Inbox)
-        }, open = open, onVoice = { startVoice() })
+        }, open = open, onVoice = { speechNotice = true })
 
         // Intention stack card
         val intentions by vm.intentions.collectAsState()
