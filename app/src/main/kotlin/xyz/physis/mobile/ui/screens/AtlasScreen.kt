@@ -38,6 +38,10 @@ fun AtlasScreen(vm: MainViewModel) {
                     setMultiTouchControls(true)
                     controller.setZoom(4.0)
                     controller.setCenter(GeoPoint(45.0, 10.0))
+                    // User location overlay
+                    val locationOverlay = org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay(this)
+                    locationOverlay.enableMyLocation()
+                    overlays.add(locationOverlay)
                     places.forEach { o ->
                         val marker = Marker(this)
                         marker.position = GeoPoint(45.0, 10.0)
