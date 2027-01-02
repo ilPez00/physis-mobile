@@ -12,6 +12,7 @@ import xyz.physis.mobile.model.CarriedObject
 import xyz.physis.mobile.model.Alias
 import xyz.physis.mobile.model.Intention
 import xyz.physis.mobile.model.SavedView
+import xyz.physis.mobile.model.Task
 
 @Dao
 interface ObservationDao {
@@ -79,6 +80,26 @@ interface SavedViewDao {
     suspend fun delete(id: String)
 }
 
+
+
+@Dao
+interface TaskDao {
+    @Query("SELECT * FROM tasks ORDER BY updatedAt DESC")
+    suspend fun getAll(): List<Task>
+
+    @Query("SELECT * FROM tasks WHERE workspace = :ws ORDER BY updatedAt DESC")
+    suspend fun getByWorkspace(ws: String): List<Task>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(item: Task)
+
+    @Query("DELETE FROM tasks WHERE id = :id")
+    suspend fun delete(id: String)
+
+    @Query("UPDATE tasks SET status = :status, updatedAt = :now WHERE id = :id")
+    suspend fun setStatus(id: String, status: String, now: Long = System.currentTimeMillis())
+}
+
 @Dao
 interface IntentionDao {
     @Query("SELECT * FROM intentions ORDER BY pausedAt DESC")
@@ -137,8 +158,8 @@ interface MessageDao {
 }
 
 @Database(
-    entities = [Observation::class, Conversation::class, Message::class, CarriedObject::class, Alias::class, Intention::class, SavedView::class],
-    version = 5,
+    entities = [Observation::class, Conversation::class, Message::class, CarriedObject::class, Alias::class, Intention::class, SavedView::class, Task::class],
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -147,6 +168,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun aliasDao(): AliasDao
     abstract fun intentionDao(): IntentionDao
     abstract fun savedViewDao(): SavedViewDao
+    abstract fun taskDao(): TaskDao
     abstract fun conversationDao(): ConversationDao
     abstract fun messageDao(): MessageDao
 
@@ -159,7 +181,7 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "physis-mobile.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build().also { INSTANCE = it }
             }
     }
 }
@@ -186,5 +208,11 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
 val MIGRATION_4_5 = object : Migration(4, 5) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("CREATE TABLE IF NOT EXISTS saved_views (id TEXT NOT NULL PRIMARY KEY, title TEXT NOT NULL, query TEXT NOT NULL, kind TEXT NOT NULL, createdAt INTEGER NOT NULL)")
+    }
+}
+
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS tasks (id TEXT NOT NULL PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL, status TEXT NOT NULL, priority TEXT NOT NULL, workspace TEXT NOT NULL, linkedSessionId TEXT, blockedReason TEXT, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL)")
     }
 }

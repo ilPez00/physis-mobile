@@ -14,6 +14,9 @@ import xyz.physis.mobile.data.api.PhysisClient
 import xyz.physis.mobile.data.api.PhysisPreferences
 import xyz.physis.mobile.data.local.AppDatabase
 import xyz.physis.mobile.model.*
+import xyz.physis.mobile.model.Task
+import xyz.physis.mobile.model.TaskStatus
+import xyz.physis.mobile.model.TaskWorkspace
 import xyz.physis.mobile.model.CarriedObject
 import xyz.physis.mobile.model.CarryKind
 import xyz.physis.mobile.model.Alias
@@ -27,6 +30,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val obsDao  = db.observationDao()
     private val carryDao = db.carryDao()
     private val aliasDao = db.aliasDao()
+    private val taskDao = db.taskDao()
     private val convDao = db.conversationDao()
     private val msgDao  = db.messageDao()
     private val client  = PhysisClient(app)
@@ -429,6 +433,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun emitFeedback(msg: String) { viewModelScope.launch { _feedback.emit(msg) } }
+
+    suspend fun allTasks(): List<Task> = taskDao.getAll()
+
+    fun createTask(title: String, workspace: TaskWorkspace = TaskWorkspace.WORK) {
+        viewModelScope.launch {
+            taskDao.insert(Task(title = title, workspace = workspace))
+            _feedback.emit("Task created")
+        }
+    }
+    fun setTaskStatus(id: String, status: TaskStatus) {
+        viewModelScope.launch {
+            taskDao.setStatus(id, status.name)
+            _feedback.emit("Task updated")
+        }
+    }
 
     fun deleteObservationById(id: String) {
         viewModelScope.launch {

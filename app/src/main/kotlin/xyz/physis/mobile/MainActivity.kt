@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
 }
 
 sealed class Screen(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    object Work     : Screen("work",      "Work",    Icons.Default.Work)
     object Home     : Screen("home",      "Home",    Icons.Default.Home)
     object Field    : Screen("field",     "Field",   Icons.Default.Hub)
     object World    : Screen("world",     "World",   Icons.Default.AccountTree)
@@ -112,9 +113,9 @@ fun PhysisApp(vm: MainViewModel) {
 
     val screens = when (uiProfile) {
         xyz.physis.mobile.model.UiProfile.EVERYDAY ->
-            listOf(Screen.Home, Screen.Memory, Screen.Agents, Screen.Settings)
+            listOf(Screen.Work, Screen.Home, Screen.Memory, Screen.Agents, Screen.Settings)
         else -> // EXPERT
-            listOf(Screen.Home, Screen.Field, Screen.World, Screen.Memory, Screen.Agents, Screen.Delta, Screen.Lens, Screen.Atlas, Screen.Studio, Screen.Inbox, Screen.Settings)
+            listOf(Screen.Work, Screen.Home, Screen.Field, Screen.World, Screen.Memory, Screen.Agents, Screen.Delta, Screen.Lens, Screen.Atlas, Screen.Studio, Screen.Inbox, Screen.Settings)
     }
 
     Scaffold(
@@ -153,7 +154,7 @@ fun PhysisApp(vm: MainViewModel) {
         xyz.physis.mobile.ui.components.CarryTray(vm)
         NavHost(
             navController = navController,
-            startDestination = Screen.Home.route,
+            startDestination = Screen.Work.route,
             modifier = Modifier.weight(1f)
         ) {
             composable(Screen.Home.route)     { HomeScreen(vm) { navController.navigate(it.route) } }
