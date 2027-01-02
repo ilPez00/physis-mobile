@@ -80,6 +80,23 @@ fun SettingsScreen(vm: MainViewModel) {
         Spacer(modifier = Modifier.height(8.dp))
 
         // ── Physis endpoint ────────────────────────────────────────────────
+        SettingsSection(title = "On-device engine") {
+            val engineVersion = xyz.physis.mobile.engine.PhysisEngine.version()
+            val engineCount = xyz.physis.mobile.engine.PhysisEngine.nodeCount()
+            Text("Rust engine: $engineVersion", color = PhysisTextDim, fontSize = 12.sp)
+            Text("Nodes in on-device store: $engineCount", color = PhysisTextDim, fontSize = 12.sp)
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = { vm.syncEngine() },
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = PhysisViolet),
+                border = BorderStroke(1.dp, PhysisOutline)
+            ) {
+                Text("Sync observations to engine", fontSize = 12.sp)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
         SettingsSection(title = "Physis Engine") {
             SettingsField(
                 label = "Endpoint URL",
@@ -174,6 +191,15 @@ fun SettingsScreen(vm: MainViewModel) {
             ) {
                 Text("Delete demo data")
             }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // ── Accessibility ─────────────────────────────────────────────────
+        SettingsSection(title = "Accessibility") {
+            Text("Simple mode uses 72 dp touch targets and large text.", color = PhysisTextDim, fontSize = 12.sp)
+            Text("Reduced motion is respected when enabled in system settings.", color = PhysisTextDim, fontSize = 12.sp)
+            Text("TalkBack semantics are provided on Field nodes and buttons.", color = PhysisTextDim, fontSize = 12.sp)
         }
 
         Spacer(modifier = Modifier.height(24.dp))
