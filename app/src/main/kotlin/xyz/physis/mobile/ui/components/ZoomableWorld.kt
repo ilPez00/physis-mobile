@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -54,6 +55,10 @@ fun ZoomableWorldView(
         label = "zoom"
     )
 
+    val context = LocalContext.current
+    val reducedMotion = remember {
+        try { android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f } catch (e: Exception) { false }
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -62,7 +67,9 @@ fun ZoomableWorldView(
         AnimatedContent(
             targetState = viewState.zoom,
             transitionSpec = {
-                if (targetState.ordinal > initialState.ordinal) {
+                if (reducedMotion) {
+                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                } else if (targetState.ordinal > initialState.ordinal) {
                     // Zooming in: new content slides in from bottom-right, old fades out
                     (slideInHorizontally { it / 4 } + fadeIn()) togetherWith
                             (slideOutHorizontally { -it / 4 } + fadeOut())
